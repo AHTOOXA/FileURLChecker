@@ -16,6 +16,7 @@ THREAT = 70
 
 
 def assess_risk(results: dict, expected: list[str] | tuple[str, ...]) -> dict:
+    """По results и списку expected возвращает риск, полноту и объяснение."""
     done = []
     missing = []
     findings = []

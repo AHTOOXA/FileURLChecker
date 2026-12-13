@@ -18,6 +18,7 @@ MAX_RESPONSE = 256 * 1024
 
 
 def request_json(service: str, path: str, headers: dict, data: bytes | None = None):
+    """По service, path, headers и data возвращает JSON-словарь или None."""
     context = ssl.create_default_context(cafile=certifi.where())
     connection = http.client.HTTPSConnection(
         SERVERS[service], timeout=TIMEOUT, context=context
@@ -42,6 +43,7 @@ def request_json(service: str, path: str, headers: dict, data: bytes | None = No
 
 
 def public_url(value: str) -> str | None:
+    """По value возвращает URL для внешней проверки или None при отказе."""
     try:
         normalized = normalize_url(value)
         parts = urlsplit(normalized)
@@ -60,6 +62,7 @@ def public_url(value: str) -> str | None:
 
 
 def check_virustotal(value: str) -> dict:
+    """По URL value возвращает статус и признаки из отчёта VirusTotal."""
     result = {"status": "unavailable", "signals": [], "details": []}
     key = os.getenv("VIRUSTOTAL_API_KEY")
     url = public_url(value)
@@ -97,6 +100,7 @@ def check_virustotal(value: str) -> dict:
 
 
 def check_urlhaus(value: str) -> dict:
+    """По URL value возвращает статус и признаки из базы URLhaus."""
     result = {"status": "unavailable", "signals": [], "details": []}
     key = os.getenv("URLHAUS_AUTH_KEY")
     url = public_url(value)
@@ -119,4 +123,5 @@ def check_urlhaus(value: str) -> dict:
 
 
 def check_reputation(value: str) -> dict:
+    """По URL value возвращает словарь с записями VirusTotal и URLhaus."""
     return {"virustotal": check_virustotal(value), "urlhaus": check_urlhaus(value)}

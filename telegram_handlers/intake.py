@@ -35,6 +35,7 @@ PROMPTS = {
     "url": "Отправьте ссылку, начинающуюся с http:// или https://.",
 }
 async def download_file(bot, doc, path: Path) -> str | None:
+    """Через bot сохраняет doc в path. Возвращает текст ошибки или None."""
     limit = min(doc.file_size, MAX_FILE_SIZE)
     written = 0
     try:
@@ -58,6 +59,7 @@ async def download_file(bot, doc, path: Path) -> str | None:
 
 
 def local_check(source: str, *args) -> dict:
+    """Вызывает source с args. Возвращает запись проверки или статус сбоя."""
     try:
         if source == "signature":
             from analyzers.file_signature import analyze_signature as analyze
@@ -75,6 +77,7 @@ def local_check(source: str, *args) -> dict:
 
 
 def file_checks(path: Path, meta: dict) -> dict:
+    """По пути path и метаданным meta возвращает словарь файловых проверок."""
     checks = {"metadata": meta}
     try:
         checks["sha256"] = {"status": "ok", "signals": [], "value": sha256_file(path)}
@@ -89,11 +92,13 @@ def file_checks(path: Path, meta: dict) -> dict:
 
 @router.message(CommandStart())
 async def start_handler(message: Message):
+    """Отвечает на message приветствием и меню. Возвращает None."""
     await message.answer(MENU_TEXT, reply_markup=MENU)
 
 
 @router.callback_query(F.data.in_({"file", "url", "menu"}))
 async def choose(callback: CallbackQuery):
+    """По кнопке callback открывает меню или приглашение. Возвращает None."""
     message = callback.message
     if not isinstance(message, Message):
         await callback.answer()
@@ -113,6 +118,7 @@ async def choose(callback: CallbackQuery):
 
 @router.message(F.document)
 async def document_handler(message: Message, reports: dict):
+    """Проверяет документ message, дополняет reports. Возвращает None."""
     doc = message.document
     if not doc or not doc.file_id:
         await message.answer("Пришлите файл как документ.", reply_markup=BACK)
@@ -141,6 +147,7 @@ async def document_handler(message: Message, reports: dict):
 
 @router.message()
 async def text_handler(message: Message, reports: dict):
+    """Проверяет ссылку message, дополняет reports. Возвращает None."""
     url = (message.text or "").strip()
     record = await asyncio.to_thread(analyze_url, url)
     if record["status"] != "ok":
@@ -158,6 +165,7 @@ async def text_handler(message: Message, reports: dict):
 
 @router.error()
 async def handle_error(event: ErrorEvent):
+    """Обрабатывает event и уведомляет пользователя. Возвращает True."""
     logger.error("Ошибка обработки: %s", type(event.exception).__name__)
     message = event.update.message
     if event.update.callback_query:

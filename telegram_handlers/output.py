@@ -21,6 +21,10 @@ DETAILS = InlineKeyboardMarkup(inline_keyboard=[
 
 async def send_result(message: Message, name: str, checks: dict,
                       risk: dict, reports: dict):
+    """По name, checks и risk отвечает на message и дополняет reports.
+
+    Возвращает None.
+    """
     brief, details = format_result(name, checks, risk)
     sent = await message.answer(
         brief, parse_mode="HTML", reply_markup=RESULT,
@@ -36,6 +40,7 @@ async def send_result(message: Message, name: str, checks: dict,
 
 @router.callback_query(F.data.in_({"details", "result"}))
 async def switch_report(callback: CallbackQuery, reports: dict):
+    """По callback выбирает экран проверки из reports. Возвращает None."""
     message = callback.message
     if not isinstance(message, Message):
         await callback.answer()
