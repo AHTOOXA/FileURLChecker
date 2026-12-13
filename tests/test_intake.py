@@ -1,8 +1,10 @@
 import asyncio
 import hashlib
-import pytest
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 from aiogram.types import Message
+
 from telegram_handlers import intake, output
 
 
@@ -16,7 +18,8 @@ def message():
 
 def test_menu(message):
     asyncio.run(intake.start_handler(message))
-    message.answer.assert_awaited_once_with(intake.MENU_TEXT, reply_markup=intake.MENU)
+    message.answer.assert_awaited_once_with(
+        intake.MENU_TEXT, reply_markup=intake.MENU)
     cb = AsyncMock()
     cb.message = MagicMock(spec=Message)
     cb.message.edit_text = AsyncMock()
@@ -43,7 +46,8 @@ def test_download_size(tmp_path, blocks, written, success):
     bot.get_file = AsyncMock(return_value=MagicMock(file_path="telegram-file"))
     bot.session.stream_content = stream
     path = tmp_path / "document"
-    error = asyncio.run(intake.download_file(bot, MagicMock(file_size=3), path))
+    error = asyncio.run(intake.download_file(
+        bot, MagicMock(file_size=3), path))
     assert (error is None) == success
     assert path.read_bytes() == written
 
@@ -89,7 +93,9 @@ def test_analyzer_errors(tmp_path, monkeypatch):
         "analyzers.file_signature.analyze_signature", broken, raising=False
     )
     checks = intake.file_checks(tmp_path / "missing", {"extension": "pdf"})
-    assert checks["signature"]["status"] == checks["sha256"]["status"] == "error"
+    assert (
+        checks["signature"]["status"] == checks["sha256"]["status"] == "error"
+    )
     assert "zip" not in checks
 
 
@@ -114,7 +120,8 @@ def test_repeated_click():
     cb.data = "menu"
     cb.message = MagicMock(spec=Message)
     cb.message.edit_text = AsyncMock(
-        side_effect=TelegramBadRequest(method=None, message="message is not modified")
+        side_effect=TelegramBadRequest(
+            method=None, message="message is not modified")
     )
     cb.message.answer = AsyncMock()
     asyncio.run(intake.choose(cb))
@@ -132,6 +139,7 @@ def test_error_reply():
     reply = event.update.message.answer.await_args
     assert "private" not in reply.args[0]
     assert reply.kwargs["reply_markup"] == intake.BACK
+
 
 def test_url_reputation_connected(message, monkeypatch):
     checks = {

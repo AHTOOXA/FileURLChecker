@@ -1,4 +1,5 @@
 import hashlib
+
 import pytest
 
 from analyzers.file_metadata import (
@@ -9,7 +10,8 @@ from analyzers.file_metadata import (
 
 def test_file_name():
     assert valid_name("Отчёт за май.PDF")
-    for name in (None, "", "../a.txt", "a\\b.txt", ".txt", "x\u202e.exe", "x" * 256):
+    for name in (None, "", "../a.txt", "a\\b.txt",
+                 ".txt", "x\u202e.exe", "x" * 256):
         assert not valid_name(name), name
         assert inspect_metadata(name, 10)["status"] == "error"
 

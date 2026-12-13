@@ -40,8 +40,9 @@ def test_bot_navigation(monkeypatch, tmp_path):
             async def send(payload):
                 update = Update.model_validate({
                     "update_id": number,
-                    "message": {"message_id": number, "date": 123, "chat": chat,
-                                "from": sender, **payload},
+                    "message": {
+                        "message_id": number, "date": 123, "chat": chat,
+                        "from": sender, **payload},
                 }, context={"bot": bot})
                 await dispatcher.feed_update(bot, update, reports=reports)
                 return screens[-1]
@@ -51,7 +52,8 @@ def test_bot_navigation(monkeypatch, tmp_path):
                               for b in row if b.text == label)
                 update = Update.model_validate({
                     "update_id": number, "callback_query": {
-                        "id": str(number), "from": sender, "chat_instance": "test",
+                        "id": str(number), "from": sender,
+                        "chat_instance": "test",
                         "message": screen.model_dump(by_alias=True),
                         "data": button.callback_data,
                     },
@@ -62,7 +64,10 @@ def test_bot_navigation(monkeypatch, tmp_path):
             for kind in ("file", "url"):
                 before = len(screens)
                 menu = await send({"text": "/start"})
-                await click(menu, "Проверить файл" if kind == "file" else "Проверить ссылку")
+                await click(
+                    menu, "Проверить файл" if kind == "file"
+                    else "Проверить ссылку"
+                )
                 payload = {"text": "https://example.org"}
                 if kind == "file":
                     payload = {"document": {
