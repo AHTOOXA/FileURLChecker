@@ -49,3 +49,20 @@ def test_related_signals_count_once():
     assert len(risk["findings"]) == 2
     checks["virustotal"] = ok("known_malicious")
     assert assess_risk(checks, list(checks))["score"] == 100
+
+def test_url_signals():
+    checks = {"url": ok("url_suspicious")}
+    risk = assess_risk(checks, ["url", "virustotal", "urlhaus"])
+    assert risk["score"] == 20
+    assert risk["verdict"] == "Недостаточно данных"
+    checks["url"] = ok("url_suspicious", "lookalike_host")
+    assert assess_risk(checks, list(checks))["score"] == 35
+
+
+def test_reputation_warning():
+    checks = {"virustotal": ok("reputation_suspicious")}
+    risk = assess_risk(checks, ["virustotal", "urlhaus"])
+    assert risk["score"] == 35 and risk["verdict"] == "Подозрительно"
+    checks["urlhaus"] = ok("known_malicious")
+    risk = assess_risk(checks, list(checks))
+    assert risk["score"] == 70 and risk["verdict"] == "Признаки угрозы"

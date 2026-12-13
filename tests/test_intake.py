@@ -6,15 +6,6 @@ from aiogram.types import Message
 from telegram_handlers import intake, output
 
 
-def test_url_syntax():
-    for url in ("https://пример.рф/a", "http://127.0.0.1:8080", "http://[::1]"):
-        assert intake.valid_url(url), url
-    for url in ("", "word", "ftp://x", "https://", "https://a b", "https://x:70000",
-                "http://x:", "http://[::1]junk", "http://999.0.0.0", "https://-a.ru",
-                "https://a..b", "https://a\\b", "https://x/" + "a" * 2048):
-        assert not intake.valid_url(url), url
-
-
 @pytest.fixture
 def message():
     msg = AsyncMock()
@@ -141,3 +132,18 @@ def test_error_reply():
     reply = event.update.message.answer.await_args
     assert "private" not in reply.args[0]
     assert reply.kwargs["reply_markup"] == intake.BACK
+
+def test_url_reputation_connected(message, monkeypatch):
+    checks = {
+        "virustotal": {"status": "ok", "signals": ["known_malicious"]},
+        "urlhaus": {"status": "ok", "signals": []},
+    }
+    request = MagicMock(return_value=checks)
+    monkeypatch.setattr(intake, "check_reputation", request)
+    message.text = "https://example.org"
+    reports = {}
+    asyncio.run(intake.text_handler(message, reports))
+    request.assert_called_once_with("https://example.org/")
+    brief, details = reports[1, 2, 3]
+    assert "Обнаружены признаки угрозы" in brief
+    assert "VirusTotal" in details and "URLhaus" in details

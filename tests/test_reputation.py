@@ -79,7 +79,10 @@ def test_http_transport(monkeypatch):
     response.read.return_value = b'{"ok": true}'
     assert reputation.request_json("virustotal", "/test", {}) == {"ok": True}
     connection.request.assert_called_with("GET", "/test", body=None, headers={})
-    reputation.http.client.HTTPSConnection.assert_called_with("www.virustotal.com", timeout=5)
+    args, options = reputation.http.client.HTTPSConnection.call_args
+    assert args == ("www.virustotal.com",)
+    assert options["timeout"] == 5
+    assert options["context"].verify_mode == reputation.ssl.CERT_REQUIRED
     connection.close.assert_called_once()
     for status in (301, 401, 404, 429, 503):
         response.status = status

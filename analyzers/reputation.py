@@ -4,6 +4,9 @@ import ipaddress
 import json
 import logging
 import os
+import ssl
+
+import certifi
 from urllib.parse import urlencode, urlsplit
 
 from analyzers.url_analysis import normalize_url
@@ -15,7 +18,10 @@ MAX_RESPONSE = 256 * 1024
 
 
 def request_json(service: str, path: str, headers: dict, data: bytes | None = None):
-    connection = http.client.HTTPSConnection(SERVERS[service], timeout=TIMEOUT)
+    context = ssl.create_default_context(cafile=certifi.where())
+    connection = http.client.HTTPSConnection(
+        SERVERS[service], timeout=TIMEOUT, context=context
+    )
     try:
         method = "POST" if data is not None else "GET"
         connection.request(method, path, body=data, headers=headers)
@@ -28,8 +34,8 @@ def request_json(service: str, path: str, headers: dict, data: bytes | None = No
             return None
         result = json.loads(body)
         return result if isinstance(result, dict) else None
-    except (OSError, http.client.HTTPException, ValueError):
-        logger.warning("Ошибка обращения к %s", service)
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        logger.warning("Ошибка обращения к %s (%s)", service, type(exc).__name__)
         return None
     finally:
         connection.close()

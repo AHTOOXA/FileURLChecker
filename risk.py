@@ -2,6 +2,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 SIGNALS = {
+    "url_suspicious": ("host", 20, "Необычные признаки ссылки"),
+    "reputation_suspicious": ("reputation", 35, "Подозрительная репутационная отметка"),
     "double_extension": ("name", 15, "Несколько известных расширений"),
     "executable": ("type", 20, "Исполняемый формат"),
     "signature_mismatch": ("type", 40, "Сигнатура расходится с расширением"),

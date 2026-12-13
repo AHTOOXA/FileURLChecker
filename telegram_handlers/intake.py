@@ -1,10 +1,8 @@
 import asyncio
-import ipaddress
 import logging
 from contextlib import aclosing
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlsplit
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
@@ -16,12 +14,13 @@ from aiogram.types import (
 from analyzers.file_metadata import (
     MAX_FILE_SIZE, SUPPORTED, inspect_metadata, sha256_file,
 )
+from analyzers.reputation import check_reputation
+from analyzers.url_analysis import analyze_url
 from risk import assess_risk
 from telegram_handlers.output import send_result
 
 logger = logging.getLogger(__name__)
 router = Router()
-MAX_URL_LENGTH = 2048
 MENU_TEXT = "File & URL Checker\n\nПроверка файлов и ссылок на признаки угроз."
 MENU = InlineKeyboardMarkup(inline_keyboard=[[
     InlineKeyboardButton(text="Проверить файл", callback_data="file"),
@@ -35,43 +34,6 @@ PROMPTS = {
             f"Форматы: {', '.join(SUPPORTED).upper()}.",
     "url": "Отправьте ссылку, начинающуюся с http:// или https://.",
 }
-def valid_url(value: str) -> bool:
-    if not value or len(value) > MAX_URL_LENGTH or "\\" in value:
-        return False
-    for char in value:
-        if char.isspace() or not char.isprintable():
-            return False
-    try:
-        parts = urlsplit(value)
-        host = parts.hostname
-        if parts.scheme not in ("http", "https") or not host:
-            return False
-        address = parts.netloc.rsplit("@", 1)[-1].lower()
-        if address.endswith(":") or parts.port == 0:
-            return False
-        if "[" in address and not address.startswith("["):
-            return False
-        if address.startswith("["):
-            ipaddress.IPv6Address(host)
-            return "%" not in host and (
-                address == f"[{host}]" or address.startswith(f"[{host}]:")
-            )
-        domain = host.removesuffix(".").encode("idna").decode("ascii")
-        if all(char in "0123456789." for char in domain):
-            ipaddress.IPv4Address(domain)
-            return True
-        if len(domain) > 253:
-            return False
-        for label in domain.split("."):
-            if not 1 <= len(label) <= 63 or label.strip("-") != label:
-                return False
-            if not label.replace("-", "").isalnum():
-                return False
-        return True
-    except ValueError:
-        return False
-
-
 async def download_file(bot, doc, path: Path) -> str | None:
     limit = min(doc.file_size, MAX_FILE_SIZE)
     written = 0
@@ -101,8 +63,6 @@ def local_check(source: str, *args) -> dict:
             from analyzers.file_signature import analyze_signature as analyze
         elif source == "zip":
             from analyzers.zip_analysis import analyze_zip as analyze
-        elif source == "url":
-            from analyzers.url_analysis import analyze_url as analyze
         else:
             raise ValueError(f"Неизвестный анализатор: {source}")
         return analyze(*args)
@@ -182,16 +142,16 @@ async def document_handler(message: Message, reports: dict):
 @router.message()
 async def text_handler(message: Message, reports: dict):
     url = (message.text or "").strip()
-    if not valid_url(url):
+    record = await asyncio.to_thread(analyze_url, url)
+    if record["status"] != "ok":
         logger.info("Отклонён ввод")
         await message.answer("Пришлите документ или ссылку с http:// либо https://.",
                              reply_markup=BACK)
         return
     logger.info("Начало проверки ссылки")
-    parts = urlsplit(url)
-    address = f"{parts.scheme}://{parts.netloc.rsplit('@', 1)[-1]}{parts.path}"
-    record = await asyncio.to_thread(local_check, "url", url)
-    checks = {"url": record, "virustotal": None, "urlhaus": None}
+    address = record["normalized_url"]
+    checks = {"url": record}
+    checks.update(await asyncio.to_thread(check_reputation, address))
     await send_result(message, address, checks, assess_risk(checks, list(checks)), reports)
     logger.info("Проверка ссылки завершена")
 
