@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+
+<html lang="ru" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Формат данных и алгоритмы &#8212; документация File &amp; URL Checker </title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=372fde1a"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/translations.js?v=cd1d70c9"></script>
+    <link rel="index" title="Алфавитный указатель" href="genindex.html" />
+    <link rel="search" title="Поиск" href="search.html" />
+    <link rel="prev" title="Справочник функций" href="api.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="id1">
+<h1>Формат данных и алгоритмы<a class="headerlink" href="#id1" title="Ссылка на этот заголовок">¶</a></h1>
+<section id="id2">
+<h2>Общая запись проверки<a class="headerlink" href="#id2" title="Ссылка на этот заголовок">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">checks</span></code> — словарь: имя проверки → запись результата.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">status</span></code>: <code class="docutils literal notranslate"><span class="pre">ok</span></code> при выполненной проверке, <code class="docutils literal notranslate"><span class="pre">unavailable</span></code> при отсутствии
+данных или обработанной ошибке. Проверки риска также принимают старый
+статус <code class="docutils literal notranslate"><span class="pre">error</span></code> как недоступную проверку.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">signals</span></code>: список кодов признаков, пустой при их отсутствии.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">details</span></code>: список текстовых пояснений, если проверка их формирует.</p></li>
+</ul>
+<p>Тексты исключений не хранятся в записях. Метаданные проверяются до скачивания.
+Неверный ввод вызывает ValueError; сбои чтения — OSError; ошибки транспорта API
+— ConnectionError. Обработчики перехватывают их и сохраняют остальные результаты.
+Неизвестный формат — нормальный результат unavailable, а не ошибка программы.</p>
+</section>
+<section id="id3">
+<h2>Поля отдельных проверок<a class="headerlink" href="#id3" title="Ссылка на этот заголовок">¶</a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">metadata</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">name</span></code> — имя; <code class="docutils literal notranslate"><span class="pre">size</span></code> — байты; <code class="docutils literal notranslate"><span class="pre">extension</span></code> — расширение без точки;
+<code class="docutils literal notranslate"><span class="pre">status=&quot;ok&quot;</span></code>; <code class="docutils literal notranslate"><span class="pre">signals</span></code> — executable и/или double_extension.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">sha256</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">status</span></code>; <code class="docutils literal notranslate"><span class="pre">signals=[]</span></code>; <code class="docutils literal notranslate"><span class="pre">value</span></code> — 64 символа SHA-256 только при успехе.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">signature</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">detected_type</span></code> — PDF/PNG/JPEG/ZIP/PE/TXT или None;
+<code class="docutils literal notranslate"><span class="pre">matches_extension</span></code> — True/False/None; <code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">signals</span></code>, <code class="docutils literal notranslate"><span class="pre">details</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">zip</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">file_count</span></code> — записи; <code class="docutils literal notranslate"><span class="pre">total_size</span></code> — заявленный размер без сжатия;
+<code class="docutils literal notranslate"><span class="pre">compressed_size</span></code> — заявленный сжатый размер; <code class="docutils literal notranslate"><span class="pre">issues</span></code> — код → количество;
+<code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">signals</span></code>, <code class="docutils literal notranslate"><span class="pre">details</span></code>. Каталог и локальные заголовки проверяются,
+данные записей не читаются. CRC и реальные распакованные размеры неизвестны.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">url</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">normalized_url</span></code> — полный URL; <code class="docutils literal notranslate"><span class="pre">host</span></code> — ASCII/IDNA-домен или IP;
+<code class="docutils literal notranslate"><span class="pre">unicode_host</span></code> — Unicode-представление; <code class="docutils literal notranslate"><span class="pre">similar_domains</span></code> — найденные
+похожие известные домены; <code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">signals</span></code>, <code class="docutils literal notranslate"><span class="pre">details</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">virustotal</span></code>, <code class="docutils literal notranslate"><span class="pre">urlhaus</span></code>, <code class="docutils literal notranslate"><span class="pre">file_reputation</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">signals</span></code>, <code class="docutils literal notranslate"><span class="pre">details</span></code>. Последняя запись — VirusTotal по SHA-256.
+HTTP 404 означает отсутствие отчёта. HTTP 429 и сетевые ошибки обрабатываются
+через ConnectionError; локальный анализ продолжается. URLhaus no_results
+означает только отсутствие URL в базе, без гарантии безопасности.</p>
+</dd>
+</dl>
+<p>Для ZIP <code class="docutils literal notranslate"><span class="pre">issues</span></code> содержит коды: unsafe_path, executable, nested_archive,
+symlink, encrypted, large_file, high_ratio, duplicate, many_files,
+large_total, hidden_name, directory_data. Их описания задаёт LABELS
+в analyzers.zip_analysis.</p>
+</section>
+<section id="id4">
+<h2>Баллы риска<a class="headerlink" href="#id4" title="Ссылка на этот заголовок">¶</a></h2>
+<p>SIGNALS в risk.py задаёт код, группу, вес и описание:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Код</p></th>
+<th class="head"><p>Группа</p></th>
+<th class="head"><p>Вес</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>url_suspicious</p></td>
+<td><p>host</p></td>
+<td><p>20</p></td>
+</tr>
+<tr class="row-odd"><td><p>lookalike_host</p></td>
+<td><p>host</p></td>
+<td><p>35</p></td>
+</tr>
+<tr class="row-even"><td><p>reputation_suspicious</p></td>
+<td><p>reputation</p></td>
+<td><p>35</p></td>
+</tr>
+<tr class="row-odd"><td><p>known_malicious</p></td>
+<td><p>reputation</p></td>
+<td><p>70</p></td>
+</tr>
+<tr class="row-even"><td><p>double_extension</p></td>
+<td><p>name</p></td>
+<td><p>15</p></td>
+</tr>
+<tr class="row-odd"><td><p>executable</p></td>
+<td><p>type</p></td>
+<td><p>20</p></td>
+</tr>
+<tr class="row-even"><td><p>signature_mismatch</p></td>
+<td><p>type</p></td>
+<td><p>40</p></td>
+</tr>
+<tr class="row-odd"><td><p>archive_suspicious</p></td>
+<td><p>archive</p></td>
+<td><p>35</p></td>
+</tr>
+</tbody>
+</table>
+<p>Суммируются максимумы групп, результат ограничен 100. Баллы не являются
+вероятностью заражения. Пороги технического уровня: 35 — подозрение, 70 — угроза.</p>
+<p><code class="docutils literal notranslate"><span class="pre">assess_risk</span></code> возвращает:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">level</span></code>: технический уровень по баллам и полноте.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verdict</span></code>: пользовательский итог с дополнительными ограничениями.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">score</span></code>: целое число 0..100.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">done</span></code> / <code class="docutils literal notranslate"><span class="pre">missing</span></code>: имена выполненных / недоступных проверок.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">findings</span></code>: уникальные описания обнаруженных признаков.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">coverage</span></code>: len(done) / len(expected), либо 0, если список пуст.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">explanation</span></code>: краткая техническая сводка баллов и полноты.</p></li>
+</ul>
+<p>Красный итог требует known_malicious от репутационного анализатора.
+Зелёный требует полной проверки без признаков и анализа помимо metadata/sha256.
+Остальные сочетания дают подозрение или недостаток данных.</p>
+</section>
+<section id="id5">
+<h2>Хранилище отчётов<a class="headerlink" href="#id5" title="Ссылка на этот заголовок">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">reports</span></code>: (chat_id, user_id, message_id) → (brief, details),
+где оба текста содержат HTML для Telegram. Хранится до 256 записей в памяти;
+самая старая вытесняется. После перезапуска отчёты недоступны.
+В callback_data помещается только имя действия, содержимое файлов туда не попадает.</p>
+</section>
+<section id="id6">
+<h2>Конфигурация<a class="headerlink" href="#id6" title="Ссылка на этот заголовок">¶</a></h2>
+<p>BOT_TOKEN обязателен. VIRUSTOTAL_API_KEY и URLHAUS_AUTH_KEY нужны только
+для соответствующих внешних проверок. Файл .env читается как UTF-8;
+переменные окружения имеют приоритет. Параметры –env-file и –temp-dir
+задают пути. Лимиты файлов и сетевых ответов определены константами модулей.</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">File & URL Checker</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Искать" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Навигация</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="api.html">Справочник функций</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Формат данных и алгоритмы</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">Общая запись проверки</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">Поля отдельных проверок</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">Баллы риска</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">Хранилище отчётов</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">Конфигурация</a></li>
+</ul>
+</li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="api.html" title="предыдущая глава">Справочник функций</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, команда FileURLChecker.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/data.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

@@ -18,7 +18,18 @@ THREAT = 70
 
 
 def assess_risk(results: dict, expected: list[str] | tuple[str, ...]) -> dict:
-    """По results и списку expected возвращает риск, полноту и объяснение."""
+    """По results и списку expected возвращает риск, полноту и объяснение.
+
+    :param results: Имя проверки -> запись с полями status и signals.
+    :type results: dict
+    :param expected: Имена ожидаемых проверок, без повторений.
+    :type expected: list[str] | tuple[str, ...]
+    :returns: level — технический уровень; verdict — итог для пользователя;
+        score — баллы 0..100, не вероятность; done/missing — имена
+        выполненных/недоступных проверок; findings — пояснения признаков;
+        coverage — доля выполненных 0..1; explanation — техническая сводка.
+    :rtype: dict
+    """
     done = []
     missing = []
     findings = []

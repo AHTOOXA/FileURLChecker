@@ -6,6 +6,7 @@ LABELS = {
     "signature": "Формат по содержимому (Magic Bytes)",
     "zip": "Структура ZIP", "url": "Структура и домен ссылки",
     "virustotal": "VirusTotal", "urlhaus": "URLhaus",
+    "file_reputation": "Репутация файла (VirusTotal)",
 }
 MESSAGES = {
     "Признаки угрозы": (
@@ -30,7 +31,13 @@ MESSAGES = {
 
 
 def readable_size(size: int | None) -> str:
-    """Переводит size в удобные единицы или возвращает «Не проверено»."""
+    """Переводит size в удобные единицы или возвращает «Не проверено».
+
+    :param size: Размер файла в байтах.
+    :type size: int | None
+    :returns: Байты, КиБ, МиБ или «Не проверено» для некорректного размера.
+    :rtype: str
+    """
     if type(size) is not int or size < 0:
         return "Не проверено"
     if size < 1024:
@@ -41,7 +48,16 @@ def readable_size(size: int | None) -> str:
 
 
 def check_text(source: str, record: dict | None) -> str:
-    """По имени source и записи record возвращает текст одной проверки."""
+    """По имени source и записи record возвращает текст одной проверки.
+
+    :param source: Имя проверки из LABELS.
+    :type source: str
+    :param record: Запись со status, details; у сигнатуры также
+        detected_type и matches_extension.
+    :type record: dict | None
+    :returns: Экранированный HTML-текст проверки или «Не проверено».
+    :rtype: str
+    """
     if not isinstance(record, dict) or record.get("status") != "ok":
         return "Не проверено"
     if source == "signature":
@@ -66,7 +82,20 @@ def check_text(source: str, record: dict | None) -> str:
 
 
 def format_result(name: str, checks: dict, risk: dict) -> tuple[str, str]:
-    """По name, checks и risk возвращает краткий итог и HTML-отчёт."""
+    """По name, checks и risk возвращает краткий итог и HTML-отчёт.
+
+    :param name: Имя файла или нормализованный URL.
+    :type name: str
+    :param checks: Имя проверки -> запись. Метаданные: name, size, extension;
+        SHA-256: status и value; остальные: status, signals и details.
+    :type checks: dict
+    :param risk: Результат assess_risk: verdict, score, done, missing и
+        findings.
+    :type risk: dict
+    :returns: Краткий результат и подробный HTML-отчёт.
+        Пароли и параметры запроса URL в отчёт не включаются.
+    :rtype: tuple[str, str]
+    """
     title, reason, advice = MESSAGES[risk["verdict"]]
     is_file = "metadata" in checks
     label = "Файл" if is_file else "Ссылка"

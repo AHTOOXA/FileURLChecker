@@ -2,10 +2,22 @@ from risk import assess_risk
 
 
 def ok(*signals):
+    """Создаёт успешную запись анализатора с заданными признаками.
+
+    :param signals: Коды признаков для успешной записи.
+    :type signals: tuple[str, ...]
+    :returns: status="ok" и signals — список заданных кодов.
+    :rtype: dict
+    """
     return {"status": "ok", "signals": list(signals)}
 
 
 def test_missing_checks():
+    """Проверяет неполные и некорректные результаты анализаторов.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     for record in (None, {"status": "error"}, {
                    "status": "unavailable"}, ok("unknown")):
         checks = {"metadata": ok(), "signature": record}
@@ -17,6 +29,11 @@ def test_missing_checks():
 
 
 def test_clear_result_requires_content_check():
+    """Проверяет запрет зелёного итога только по имени и хешу.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     checks = {"metadata": ok(), "sha256": ok()}
     assert assess_risk(checks, list(checks))[
         "verdict"] == "Недостаточно данных"
@@ -26,6 +43,11 @@ def test_clear_result_requires_content_check():
 
 
 def test_suspicion_threshold():
+    """Проверяет порог подозрения и слабые признаки.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     checks = {"metadata": ok("executable")}
     assert assess_risk(checks, ["metadata"])[
         "verdict"] == "Недостаточно данных"
@@ -35,6 +57,11 @@ def test_suspicion_threshold():
 
 
 def test_threat_threshold():
+    """Проверяет необходимость репутационного подтверждения угрозы.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     checks = {"metadata": ok("executable", "double_extension"),
               "zip": ok("archive_suspicious")}
     risk = assess_risk(checks, list(checks))
@@ -45,6 +72,11 @@ def test_threat_threshold():
 
 
 def test_related_signals_count_once():
+    """Проверяет максимум группы, повторы и ограничение суммы.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     checks = {"metadata": ok("executable"),
               "signature": ok("signature_mismatch", "signature_mismatch")}
     risk = assess_risk(checks, list(checks))
@@ -55,6 +87,11 @@ def test_related_signals_count_once():
 
 
 def test_url_signals():
+    """Проверяет группировку признаков домена.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     checks = {"url": ok("url_suspicious")}
     risk = assess_risk(checks, ["url", "virustotal", "urlhaus"])
     assert risk["score"] == 20
@@ -64,6 +101,11 @@ def test_url_signals():
 
 
 def test_reputation_warning():
+    """Проверяет различие подозрительной и опасной репутации.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     checks = {"virustotal": ok("reputation_suspicious")}
     risk = assess_risk(checks, ["virustotal", "urlhaus"])
     assert risk["score"] == 35 and risk["verdict"] == "Подозрительно"
