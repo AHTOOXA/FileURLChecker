@@ -2,7 +2,9 @@ import logging
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import (
+    CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message,
+)
 
 from report import format_result
 
@@ -48,7 +50,9 @@ async def switch_report(callback: CallbackQuery, reports: dict):
     key = (message.chat.id, callback.from_user.id, message.message_id)
     saved = reports.get(key)
     if saved is None:
-        await callback.answer("Отчёт недоступен. Начните свою проверку.", show_alert=True)
+        await callback.answer(
+            "Отчёт недоступен. Начните свою проверку.", show_alert=True
+        )
         return
     await callback.answer()
     brief, details = saved

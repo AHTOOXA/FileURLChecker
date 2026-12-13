@@ -30,7 +30,7 @@ MESSAGES = {
 
 
 def readable_size(size: int | None) -> str:
-    """По размеру size в байтах возвращает удобную строку или «Не проверено»."""
+    """Переводит size в удобные единицы или возвращает «Не проверено»."""
     if type(size) is not int or size < 0:
         return "Не проверено"
     if size < 1024:
@@ -58,14 +58,15 @@ def check_text(source: str, record: dict | None) -> str:
         return escape(detected[:80]) + ", " + result
     details = record.get("details")
     if isinstance(details, list):
-        rows = [escape(row[:120]) for row in details[:3] if isinstance(row, str)]
+        rows = [escape(row[:120])
+                for row in details[:3] if isinstance(row, str)]
         if rows:
             return "; ".join(rows)
     return "Проверка выполнена"
 
 
 def format_result(name: str, checks: dict, risk: dict) -> tuple[str, str]:
-    """По name, checks и risk возвращает краткий итог и подробный HTML-отчёт."""
+    """По name, checks и risk возвращает краткий итог и HTML-отчёт."""
     title, reason, advice = MESSAGES[risk["verdict"]]
     is_file = "metadata" in checks
     label = "Файл" if is_file else "Ссылка"
@@ -75,7 +76,8 @@ def format_result(name: str, checks: dict, risk: dict) -> tuple[str, str]:
     else:
         parts = urlsplit(name)
         short_name = parts.hostname or "Не определён"
-        address = f"{parts.scheme}://{parts.netloc.rsplit('@', 1)[-1]}{parts.path}"
+        address = f"{parts.scheme}://{parts.netloc.rsplit('@',
+                                                          1)[-1]}{parts.path}"
     brief = (f"{label}: <code>{escape(short_name[:255])}</code>\n\n"
              f"<b>{title}</b>\n{reason}\n\nСовет: {advice}")
     lines = ["<b>Подробный отчёт</b>",
@@ -88,21 +90,29 @@ def format_result(name: str, checks: dict, risk: dict) -> tuple[str, str]:
         digest = record.get("value") if isinstance(record, dict) else None
         if (isinstance(record, dict) and record.get("status") == "ok"
                 and isinstance(digest, str) and len(digest) == 64
-                and all(char in "0123456789abcdef" for char in digest.lower())):
+                and all(char in "0123456789abcdef"
+                        for char in digest.lower())):
             lines.append(f"SHA-256: <code>{digest}</code>")
         else:
             lines.append("SHA-256: Не проверено")
     for source in LABELS:
         if source in checks and source != "sha256":
-            lines.append(LABELS[source] + ": " + check_text(source, checks[source]))
-    done = ", ".join(LABELS.get(key, key) for key in risk["done"]) or "Не проверено"
-    missing = ", ".join(LABELS.get(key, key) for key in risk["missing"]) or "нет"
+            lines.append(LABELS[source] + ": " +
+                         check_text(source, checks[source]))
+    done = ", ".join(LABELS.get(key, key)
+                     for key in risk["done"]) or "Не проверено"
+    missing = ", ".join(LABELS.get(key, key)
+                        for key in risk["missing"]) or "нет"
     findings = ", ".join(risk["findings"])[:500]
     if not findings:
-        findings = "не выявлены доступными проверками" if risk["done"] else "Не проверено"
+        findings = (
+            "не выявлены доступными проверками"
+            if risk["done"] else "Не проверено"
+        )
     score = f"{risk['score']}/100" if risk["done"] else "Не проверено"
     lines.extend([
-        "", f"Оценка риска: {score}", "Баллы не означают вероятность заражения.",
+        "", f"Оценка риска: {score}",
+        "Баллы не означают вероятность заражения.",
         "Выполненные проверки: " + escape(done),
         "Недоступные проверки: " + escape(missing),
         "Обнаруженные признаки: " + escape(findings),

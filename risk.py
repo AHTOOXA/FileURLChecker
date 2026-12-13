@@ -3,7 +3,9 @@ import logging
 logger = logging.getLogger(__name__)
 SIGNALS = {
     "url_suspicious": ("host", 20, "Необычные признаки ссылки"),
-    "reputation_suspicious": ("reputation", 35, "Подозрительная репутационная отметка"),
+    "reputation_suspicious": (
+        "reputation", 35, "Подозрительная репутационная отметка"
+    ),
     "double_extension": ("name", 15, "Несколько известных расширений"),
     "executable": ("type", 20, "Исполняемый формат"),
     "signature_mismatch": ("type", 40, "Сигнатура расходится с расширением"),
@@ -36,7 +38,8 @@ def assess_risk(results: dict, expected: list[str] | tuple[str, ...]) -> dict:
             continue
         done.append(source)
         for code in codes:
-            if code == "known_malicious" and source not in ("metadata", "sha256"):
+            if code == "known_malicious" and source not in (
+                    "metadata", "sha256"):
                 confirmed = True
             group, weight, description = SIGNALS[code]
             weights[group] = max(weight, weights.get(group, 0))
@@ -51,7 +54,8 @@ def assess_risk(results: dict, expected: list[str] | tuple[str, ...]) -> dict:
         level = "Недостаточно данных"
     else:
         level = "Известных признаков не найдено"
-    # В интерфейсе красный итог требует подтверждения, а зелёный — анализа содержимого.
+    # В интерфейсе красный итог требует подтверждения, а зелёный — анализа
+    # содержимого.
     verdict = level
     if level == "Признаки угрозы" and not confirmed:
         verdict = "Подозрительно"
@@ -68,5 +72,8 @@ def assess_risk(results: dict, expected: list[str] | tuple[str, ...]) -> dict:
         "missing": missing,
         "findings": findings,
         "coverage": len(done) / total if total else 0,
-        "explanation": f"Баллы: {score}/100. Выполнено проверок: {len(done)} из {total}.",
+        "explanation": (
+            f"Баллы: {score}/100. "
+            f"Выполнено проверок: {len(done)} из {total}."
+        ),
     }

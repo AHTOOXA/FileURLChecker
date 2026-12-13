@@ -14,7 +14,8 @@ def test_send_and_switch(monkeypatch):
     reports = {}
     risk = {"verdict": "Недостаточно данных", "done": [], "missing": ["url"],
             "score": 0, "findings": []}
-    asyncio.run(output.send_result(message, "https://example.org", {"url": None}, risk, reports))
+    asyncio.run(output.send_result(
+        message, "https://example.org", {"url": None}, risk, reports))
     assert "Недостаточно данных" in reports[1, 2, 3][0]
     cb = AsyncMock()
     cb.from_user.id = 2
@@ -39,7 +40,8 @@ def test_send_and_switch(monkeypatch):
     assert cb.answer.await_args.kwargs["show_alert"]
     monkeypatch.setattr(output, "REPORT_LIMIT", 1)
     message.answer.return_value.message_id = 4
-    asyncio.run(output.send_result(message, "https://second.org", {"url": None}, risk, reports))
+    asyncio.run(output.send_result(
+        message, "https://second.org", {"url": None}, risk, reports))
     assert list(reports) == [(1, 2, 4)]
 
 
@@ -50,7 +52,8 @@ def test_duplicate_click():
     cb.message.chat = MagicMock(id=1)
     cb.message.message_id = 3
     cb.message.edit_text = AsyncMock(
-        side_effect=TelegramBadRequest(method=None, message="message is not modified")
+        side_effect=TelegramBadRequest(
+            method=None, message="message is not modified")
     )
     asyncio.run(output.switch_report(cb, {(1, 2, 3): ("итог", "отчёт")}))
     cb.answer.assert_awaited_once()

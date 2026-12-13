@@ -63,12 +63,13 @@ def inspect_metadata(name: str | None, size: int | None) -> dict:
         logger.info("Отклонены метаданные документа")
     return {
         "name": name, "size": size, "extension": ext,
-        "status": "error" if errors else "ok", "signals": signals, "errors": errors,
+        "status": "error" if errors else "ok",
+        "signals": signals, "errors": errors,
     }
 
 
 def sha256_file(path: Path) -> str:
-    """Читает path блоками и возвращает SHA-256. Ошибки чтения передаёт выше."""
+    """Читает path блоками и возвращает SHA-256, передавая ошибки чтения."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         while True:
