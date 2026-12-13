@@ -32,6 +32,7 @@ LABELS = {
 
 
 def unsafe_path(name: str) -> bool:
+    """Проверяет путь name внутри ZIP. Возвращает True для опасного пути."""
     if not name or "\0" in name:
         return True
     name = name.replace("\\", "/")
@@ -44,6 +45,7 @@ def unsafe_path(name: str) -> bool:
 
 
 def inspect_entry(info: zipfile.ZipInfo) -> list[str]:
+    """По записи info возвращает список кодов подозрительных признаков."""
     issues = []
     name = info.orig_filename
     if unsafe_path(name):
@@ -74,6 +76,7 @@ def inspect_entry(info: zipfile.ZipInfo) -> list[str]:
 
 
 def analyze_zip(path: Path) -> dict:
+    """По path возвращает результаты проверки каталога ZIP без извлечения."""
     result = {
         "status": "error", "signals": [], "errors": [], "details": [],
         "file_count": 0, "total_size": 0, "compressed_size": 0, "issues": {},

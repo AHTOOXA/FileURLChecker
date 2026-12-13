@@ -10,6 +10,7 @@ BLOCK_SIZE = 64 * 1024
 
 
 def valid_name(name: str | None) -> bool:
+    """Проверяет имя name. Возвращает True для допустимого имени."""
     if not isinstance(name, str) or not name or len(name) > 255:
         return False
     if name != name.strip() or "" in name.split("."):
@@ -21,12 +22,14 @@ def valid_name(name: str | None) -> bool:
 
 
 def extension(name: str) -> str:
+    """По имени name возвращает последнее расширение или пустую строку."""
     if "." not in name:
         return ""
     return name.rsplit(".", 1)[1].lower()
 
 
 def size_error(size: int | None) -> str | None:
+    """Проверяет size в байтах. Возвращает причину отказа или None."""
     if type(size) is not int or size < 0:
         return "Некорректный размер файла."
     if size == 0:
@@ -37,6 +40,7 @@ def size_error(size: int | None) -> str | None:
 
 
 def inspect_metadata(name: str | None, size: int | None) -> dict:
+    """По name и size возвращает метаданные, статус, ошибки и признаки."""
     errors = []
     signals = []
     ext = ""
@@ -64,6 +68,7 @@ def inspect_metadata(name: str | None, size: int | None) -> dict:
 
 
 def sha256_file(path: Path) -> str:
+    """Читает path блоками и возвращает SHA-256. Ошибки чтения передаёт выше."""
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         while True:

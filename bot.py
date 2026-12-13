@@ -11,6 +11,7 @@ from telegram_handlers.output import router as output_router
 
 
 async def main():
+    """Загружает токен и запускает polling. Завершается при остановке бота."""
     load_dotenv()
     token = os.getenv("BOT_TOKEN")
     if not token:
