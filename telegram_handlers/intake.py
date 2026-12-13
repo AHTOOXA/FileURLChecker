@@ -8,7 +8,8 @@ from aiogram import F, Router
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.filters import CommandStart
 from aiogram.types import (
-    CallbackQuery, ErrorEvent, InlineKeyboardButton, InlineKeyboardMarkup, Message,
+    CallbackQuery, ErrorEvent, InlineKeyboardButton, InlineKeyboardMarkup,
+    Message,
 )
 
 from analyzers.file_metadata import (
@@ -34,6 +35,8 @@ PROMPTS = {
             f"Форматы: {', '.join(SUPPORTED).upper()}.",
     "url": "Отправьте ссылку, начинающуюся с http:// или https://.",
 }
+
+
 async def download_file(bot, doc, path: Path) -> str | None:
     """Через bot сохраняет doc в path. Возвращает текст ошибки или None."""
     limit = min(doc.file_size, MAX_FILE_SIZE)
@@ -80,7 +83,8 @@ def file_checks(path: Path, meta: dict) -> dict:
     """По пути path и метаданным meta возвращает словарь файловых проверок."""
     checks = {"metadata": meta}
     try:
-        checks["sha256"] = {"status": "ok", "signals": [], "value": sha256_file(path)}
+        checks["sha256"] = {"status": "ok",
+                            "signals": [], "value": sha256_file(path)}
     except OSError:
         logger.warning("Не удалось прочитать файл для SHA-256")
         checks["sha256"] = {"status": "error", "signals": []}
@@ -141,7 +145,10 @@ async def document_handler(message: Message, reports: dict):
         logger.warning("Сбой временного файла")
         await message.answer("Не удалось обработать файл.", reply_markup=BACK)
         return
-    await send_result(message, doc.file_name, checks, assess_risk(checks, list(checks)), reports)
+    await send_result(
+        message, doc.file_name, checks, assess_risk(checks, list(checks)),
+        reports,
+    )
     logger.info("Проверка документа завершена")
 
 
@@ -152,14 +159,17 @@ async def text_handler(message: Message, reports: dict):
     record = await asyncio.to_thread(analyze_url, url)
     if record["status"] != "ok":
         logger.info("Отклонён ввод")
-        await message.answer("Пришлите документ или ссылку с http:// либо https://.",
-                             reply_markup=BACK)
+        await message.answer(
+            "Пришлите документ или ссылку с http:// либо https://.",
+            reply_markup=BACK)
         return
     logger.info("Начало проверки ссылки")
     address = record["normalized_url"]
     checks = {"url": record}
     checks.update(await asyncio.to_thread(check_reputation, address))
-    await send_result(message, address, checks, assess_risk(checks, list(checks)), reports)
+    await send_result(
+        message, address, checks, assess_risk(checks, list(checks)), reports
+    )
     logger.info("Проверка ссылки завершена")
 
 
@@ -172,8 +182,9 @@ async def handle_error(event: ErrorEvent):
         message = event.update.callback_query.message
     if isinstance(message, Message):
         try:
-            await message.answer("Не удалось завершить действие. Попробуйте ещё раз.",
-                                 reply_markup=BACK)
+            await message.answer(
+                "Не удалось завершить действие. Попробуйте ещё раз.",
+                reply_markup=BACK)
         except TelegramAPIError:
             logger.warning("Telegram недоступен")
     return True

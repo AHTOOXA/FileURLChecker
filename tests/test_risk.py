@@ -6,7 +6,8 @@ def ok(*signals):
 
 
 def test_missing_checks():
-    for record in (None, {"status": "error"}, {"status": "unavailable"}, ok("unknown")):
+    for record in (None, {"status": "error"}, {
+                   "status": "unavailable"}, ok("unknown")):
         checks = {"metadata": ok(), "signature": record}
         risk = assess_risk(checks, list(checks))
         assert risk["verdict"] == "Недостаточно данных"
@@ -17,7 +18,8 @@ def test_missing_checks():
 
 def test_clear_result_requires_content_check():
     checks = {"metadata": ok(), "sha256": ok()}
-    assert assess_risk(checks, list(checks))["verdict"] == "Недостаточно данных"
+    assert assess_risk(checks, list(checks))[
+        "verdict"] == "Недостаточно данных"
     checks["signature"] = ok()
     risk = assess_risk(checks, list(checks))
     assert risk["verdict"] == "Известных признаков не найдено"
@@ -25,7 +27,8 @@ def test_clear_result_requires_content_check():
 
 def test_suspicion_threshold():
     checks = {"metadata": ok("executable")}
-    assert assess_risk(checks, ["metadata"])["verdict"] == "Недостаточно данных"
+    assert assess_risk(checks, ["metadata"])[
+        "verdict"] == "Недостаточно данных"
     checks["metadata"] = ok("executable", "double_extension")
     risk = assess_risk(checks, ["metadata", "signature"])
     assert (risk["score"], risk["verdict"]) == (35, "Подозрительно")
@@ -49,6 +52,7 @@ def test_related_signals_count_once():
     assert len(risk["findings"]) == 2
     checks["virustotal"] = ok("known_malicious")
     assert assess_risk(checks, list(checks))["score"] == 100
+
 
 def test_url_signals():
     checks = {"url": ok("url_suspicious")}

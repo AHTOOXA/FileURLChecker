@@ -5,9 +5,11 @@ from analyzers import reputation
 
 
 def test_public_addresses():
-    assert reputation.public_url("https://example.org") == "https://example.org/"
-    for value in ("bad", "http://localhost", "http://a.local", "http://127.0.0.1",
-                  "http://[::1]", "http://user:pass@example.org"):
+    assert reputation.public_url(
+        "https://example.org") == "https://example.org/"
+    for value in (
+        "bad", "http://localhost", "http://a.local", "http://127.0.0.1",
+            "http://[::1]", "http://user:pass@example.org"):
         assert reputation.public_url(value) is None
 
 
@@ -30,25 +32,34 @@ def test_vt_results(monkeypatch):
     ]:
         stats = {"malicious": malicious, "suspicious": suspicious,
                  "harmless": harmless, "undetected": 3}
-        request = MagicMock(return_value={"data": {"attributes": {"last_analysis_stats": stats}}})
+        request = MagicMock(
+            return_value={
+                "data": {"attributes": {"last_analysis_stats": stats}}
+            })
         monkeypatch.setattr(reputation, "request_json", request)
         result = reputation.check_virustotal("https://example.org/a?q=1")
         assert result["status"] == "ok" and result["signals"] == expected
         service, path, headers = request.call_args.args
         assert service == "virustotal" and headers == {"x-apikey": "test-key"}
         encoded = path.rsplit("/", 1)[-1]
-        assert base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)) == b"https://example.org/a?q=1"
+        assert base64.urlsafe_b64decode(
+            encoded + "=" * (-len(encoded) % 4)
+        ) == b"https://example.org/a?q=1"
 
 
 def test_vt_missing_data(monkeypatch):
     monkeypatch.setenv("VIRUSTOTAL_API_KEY", "test")
     for value in (None, {}, {"data": None}, {"data": {"attributes": {
-        "last_analysis_stats": {"malicious": -1, "suspicious": 0, "harmless": 0, "undetected": 2}
+        "last_analysis_stats": {
+            "malicious": -1, "suspicious": 0, "harmless": 0, "undetected": 2,
+        }
     }}}, {"data": {"attributes": {"last_analysis_stats": {
         "malicious": 0, "suspicious": 0, "harmless": 0, "undetected": 3,
     }}}}):
-        monkeypatch.setattr(reputation, "request_json", MagicMock(return_value=value))
-        assert reputation.check_virustotal("https://example.org")["status"] == "unavailable"
+        monkeypatch.setattr(reputation, "request_json",
+                            MagicMock(return_value=value))
+        assert reputation.check_virustotal(
+            "https://example.org")["status"] == "unavailable"
 
 
 def test_urlhaus_results(monkeypatch):
@@ -73,12 +84,14 @@ def test_urlhaus_results(monkeypatch):
 
 def test_http_transport(monkeypatch):
     connection = MagicMock()
-    monkeypatch.setattr(reputation.http.client, "HTTPSConnection", MagicMock(return_value=connection))
+    monkeypatch.setattr(reputation.http.client,
+                        "HTTPSConnection", MagicMock(return_value=connection))
     response = connection.getresponse.return_value
     response.status = 200
     response.read.return_value = b'{"ok": true}'
     assert reputation.request_json("virustotal", "/test", {}) == {"ok": True}
-    connection.request.assert_called_with("GET", "/test", body=None, headers={})
+    connection.request.assert_called_with(
+        "GET", "/test", body=None, headers={})
     args, options = reputation.http.client.HTTPSConnection.call_args
     assert args == ("www.virustotal.com",)
     assert options["timeout"] == 5
@@ -94,7 +107,8 @@ def test_http_transport(monkeypatch):
 
 def test_bad_http_responses(monkeypatch):
     connection = MagicMock()
-    monkeypatch.setattr(reputation.http.client, "HTTPSConnection", MagicMock(return_value=connection))
+    monkeypatch.setattr(reputation.http.client,
+                        "HTTPSConnection", MagicMock(return_value=connection))
     response = connection.getresponse.return_value
     response.status = 200
     for content in (b"[]", b"not-json", b"x" * (reputation.MAX_RESPONSE + 1)):

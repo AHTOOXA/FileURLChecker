@@ -59,7 +59,8 @@ def levenshtein(first: str, second: str) -> int:
         current = [row]
         for column, second_char in enumerate(second, 1):
             replacement = previous[column - 1] + (first_char != second_char)
-            current.append(min(current[-1] + 1, previous[column] + 1, replacement))
+            current.append(
+                min(current[-1] + 1, previous[column] + 1, replacement))
         previous = current
     return previous[-1]
 
@@ -90,11 +91,13 @@ def analyze_url(value: str) -> dict:
     if parts.port is not None:
         hints.append("Нестандартный порт")
     matches = []
-    trusted = any(host == known or host.endswith("." + known) for known in KNOWN_DOMAINS)
+    trusted = any(host == known or host.endswith("." + known)
+                  for known in KNOWN_DOMAINS)
     if not trusted and not is_ip:
         visual_host = unicode_host.translate(SIMILAR_CHARS)
         for known in KNOWN_DOMAINS:
-            candidate = ".".join(visual_host.split(".")[-len(known.split(".")):])
+            candidate = ".".join(visual_host.split(".")
+                                 [-len(known.split(".")):])
             distance = levenshtein(candidate, known)
             if distance <= 1 or known in host:
                 matches.append(known)
@@ -109,8 +112,12 @@ def analyze_url(value: str) -> dict:
     result["similar_domains"] = matches
     result["details"] = [
         f"Домен: {unicode_host}; нормализован: {host}",
-        "Похожие домены: " + (", ".join(matches) or "не найдены в списке сравнения"),
-        "; ".join(hints) or "Структура корректна. Существование сайта не проверялось.",
+        "Похожие домены: " + (", ".join(matches)
+                              or "не найдены в списке сравнения"),
+        "; ".join(
+            hints) or (
+                "Структура корректна. Существование сайта не проверялось."
+        ),
     ]
     logger.info("Локальная проверка URL завершена")
     return result

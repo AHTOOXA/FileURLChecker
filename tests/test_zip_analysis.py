@@ -15,7 +15,8 @@ def test_paths():
 
 def test_entry_types():
     for name, issue in [("run.EXE", "executable"), ("a.ps1", "executable"),
-                        ("nested.zip", "nested_archive"), ("../a.txt", "unsafe_path")]:
+                        ("nested.zip", "nested_archive"),
+                        ("../a.txt", "unsafe_path")]:
         assert issue in analyzer.inspect_entry(zipfile.ZipInfo(name))
     assert analyzer.inspect_entry(zipfile.ZipInfo("notes.txt")) == []
     hidden = zipfile.ZipInfo("photo‮exe.txt")
@@ -31,7 +32,9 @@ def test_entry_types():
 
 def test_size_thresholds():
     info = zipfile.ZipInfo("data.txt")
-    info.file_size, info.compress_size = analyzer.MAX_FILE_SIZE, analyzer.MAX_FILE_SIZE
+    info.file_size, info.compress_size = (
+        analyzer.MAX_FILE_SIZE, analyzer.MAX_FILE_SIZE
+    )
     assert "large_file" not in analyzer.inspect_entry(info)
     info.file_size += 1
     assert "large_file" in analyzer.inspect_entry(info)
@@ -49,7 +52,15 @@ def test_normal_zip(tmp_path):
         archive.writestr("folder/", b"")
         archive.writestr("folder/notes.txt", b"hello")
     # Любое чтение содержимого или извлечение из ZIP привело бы к ошибке теста.
-    with patch.object(zipfile.ZipFile, "open", side_effect=AssertionError("read")),          patch.object(zipfile.ZipFile, "extractall", side_effect=AssertionError("extract")):
+    with (
+        patch.object(
+            zipfile.ZipFile, "open", side_effect=AssertionError("read")
+        ),
+        patch.object(
+            zipfile.ZipFile, "extractall",
+            side_effect=AssertionError("extract"),
+        ),
+    ):
         result = analyzer.analyze_zip(path)
     assert result["status"] == "ok" and result["signals"] == []
     assert result["file_count"] == 2 and result["total_size"] == 5
@@ -82,7 +93,9 @@ def test_suspicious_zip(tmp_path):
 
 def test_high_compression(tmp_path):
     path = tmp_path / "input.zip"
-    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+    with zipfile.ZipFile(
+        path, "w", compression=zipfile.ZIP_DEFLATED
+    ) as archive:
         archive.writestr("repeat.txt", b"a" * 100000)
     result = analyzer.analyze_zip(path)
     assert result["issues"]["high_ratio"] == 1

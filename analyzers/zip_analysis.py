@@ -96,7 +96,8 @@ def analyze_zip(path: Path) -> dict:
             for info in entries:
                 if info.header_offset < 0:
                     raise zipfile.BadZipFile("Invalid offset")
-                if info.header_offset + 30 + info.compress_size > archive.start_dir:
+                if (info.header_offset + 30 + info.compress_size
+                        > archive.start_dir):
                     raise zipfile.BadZipFile("Data crosses central directory")
                 total_size += info.file_size
                 compressed_size += info.compress_size
@@ -117,7 +118,8 @@ def analyze_zip(path: Path) -> dict:
             result["total_size"] = total_size
             result["compressed_size"] = compressed_size
             result["issues"] = counts
-    except (OSError, zipfile.BadZipFile, zipfile.LargeZipFile, UnicodeError, ValueError):
+    except (OSError, zipfile.BadZipFile, zipfile.LargeZipFile,
+            UnicodeError, ValueError):
         logger.warning("Не удалось прочитать структуру ZIP")
         result["errors"].append("Архив повреждён или недоступен.")
         return result
@@ -127,7 +129,8 @@ def analyze_zip(path: Path) -> dict:
     findings = []
     for issue, count in result["issues"].items():
         findings.append(f"{LABELS[issue]}: {count}")
-    explanation = "; ".join(findings) or "Необычных признаков в каталоге не найдено"
+    explanation = "; ".join(
+        findings) or "Необычных признаков в каталоге не найдено"
     result["details"] = [
         f"Записей: {result['file_count']}; "
         f"заявлено без сжатия: {result['total_size']} байт",
