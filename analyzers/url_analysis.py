@@ -12,7 +12,15 @@ SIMILAR_CHARS = str.maketrans("аеорсухікмт", "aeopcyxikmt")
 
 
 def normalize_url(value: str) -> str:
-    """Нормализует value. Возвращает URL или вызывает ValueError при ошибке."""
+    """Нормализует value. Возвращает URL или вызывает ValueError при ошибке.
+
+    :param value: Исходная ссылка HTTP или HTTPS, не длиннее 2048 символов.
+    :type value: str
+    :returns: URL с нормализованным доменом и портом, без фрагмента.
+    :rtype: str
+    :raises ValueError: При неверной структуре, порте или IP-адресе.
+    :raises UnicodeError: Если домен нельзя преобразовать в IDNA.
+    """
     if not isinstance(value, str) or not value or len(value) > MAX_URL_LENGTH:
         raise ValueError("Некорректная длина ссылки.")
     for char in value:
@@ -53,7 +61,15 @@ def normalize_url(value: str) -> str:
 
 
 def levenshtein(first: str, second: str) -> int:
-    """Возвращает минимум вставок, удалений и замен между first и second."""
+    """Возвращает минимум вставок, удалений и замен между first и second.
+
+    :param first: Первая строка.
+    :type first: str
+    :param second: Вторая строка.
+    :type second: str
+    :returns: Минимальное число вставок, удалений и замен; 0 для равных строк.
+    :rtype: int
+    """
     previous = list(range(len(second) + 1))
     for row, first_char in enumerate(first, 1):
         current = [row]
@@ -66,14 +82,19 @@ def levenshtein(first: str, second: str) -> int:
 
 
 def analyze_url(value: str) -> dict:
-    """По строке value возвращает нормализованный URL, признаки и статус."""
-    result = {"status": "error", "signals": [], "errors": [], "details": []}
-    try:
-        normalized = normalize_url(value)
-    except (ValueError, UnicodeError):
-        logger.info("Отклонена структура URL")
-        result["errors"].append("Некорректная ссылка.")
-        return result
+    """Анализирует структуру и домен URL без обращения к сайту.
+
+    :param value: Исходная ссылка; сетевые обращения не выполняются.
+    :type value: str
+    :returns: status="ok"; signals — коды; normalized_url — полный адрес;
+        host — ASCII-домен/IP; unicode_host — отображаемый домен;
+        similar_domains — похожие известные домены; details — пояснения.
+    :rtype: dict
+    :raises ValueError: Если ссылка некорректна.
+    :raises UnicodeError: Если домен нельзя преобразовать в IDNA.
+    """
+    normalized = normalize_url(value)
+    result = {"status": "ok", "signals": [], "details": []}
     parts = urlsplit(normalized)
     host = parts.hostname
     unicode_host = host

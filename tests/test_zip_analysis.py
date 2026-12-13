@@ -1,11 +1,18 @@
 import stat
 import zipfile
+
+import pytest
 from unittest.mock import patch
 
 from analyzers import zip_analysis as analyzer
 
 
 def test_paths():
+    """Проверяет обычные пути и опасные пути внутри ZIP.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     for name in ("notes.txt", "folder/file.txt", "folder/", "a..b.txt"):
         assert not analyzer.unsafe_path(name), name
     for name in ("", "../secret", "a/../secret", "/root", "C:\\file",
@@ -14,6 +21,11 @@ def test_paths():
 
 
 def test_entry_types():
+    """Проверяет обычные записи, сценарии, ссылки и шифрование.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     for name, issue in [("run.EXE", "executable"), ("a.ps1", "executable"),
                         ("nested.zip", "nested_archive"),
                         ("../a.txt", "unsafe_path")]:
@@ -31,6 +43,11 @@ def test_entry_types():
 
 
 def test_size_thresholds():
+    """Проверяет границы размера записи и степени сжатия.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     info = zipfile.ZipInfo("data.txt")
     info.file_size, info.compress_size = (
         analyzer.MAX_FILE_SIZE, analyzer.MAX_FILE_SIZE
@@ -47,6 +64,13 @@ def test_size_thresholds():
 
 
 def test_normal_zip(tmp_path):
+    """Проверяет обычный ZIP без чтения содержимого и извлечения.
+
+    :param tmp_path: Изолированная временная папка теста.
+    :type tmp_path: pathlib.Path
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("folder/", b"")
@@ -69,6 +93,13 @@ def test_normal_zip(tmp_path):
 
 
 def test_empty_zip(tmp_path):
+    """Проверяет допустимый пустой каталог ZIP.
+
+    :param tmp_path: Изолированная временная папка теста.
+    :type tmp_path: pathlib.Path
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     path = tmp_path / "empty.zip"
     with zipfile.ZipFile(path, "w"):
         pass
@@ -78,6 +109,13 @@ def test_empty_zip(tmp_path):
 
 
 def test_suspicious_zip(tmp_path):
+    """Проверяет пути, вложенные архивы, сценарии и повторы.
+
+    :param tmp_path: Изолированная временная папка теста.
+    :type tmp_path: pathlib.Path
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("../run.exe", b"test")
@@ -92,6 +130,13 @@ def test_suspicious_zip(tmp_path):
 
 
 def test_high_compression(tmp_path):
+    """Проверяет признак большой степени сжатия.
+
+    :param tmp_path: Изолированная временная папка теста.
+    :type tmp_path: pathlib.Path
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(
         path, "w", compression=zipfile.ZIP_DEFLATED
@@ -103,6 +148,16 @@ def test_high_compression(tmp_path):
 
 
 def test_archive_limits(tmp_path, monkeypatch):
+    """Проверяет границы количества, размера и лимит архива.
+
+    :param tmp_path: Изолированная временная папка теста.
+    :type tmp_path: pathlib.Path
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("a.txt", b"a")
@@ -115,19 +170,35 @@ def test_archive_limits(tmp_path, monkeypatch):
     result = analyzer.analyze_zip(path)
     assert set(result["issues"]) == {"many_files", "large_total"}
     monkeypatch.setattr(analyzer, "MAX_ARCHIVE_SIZE", 1)
-    assert analyzer.analyze_zip(path)["status"] == "unavailable"
+    with pytest.raises(ValueError):
+        analyzer.analyze_zip(path)
 
 
 def test_corrupt_zip(tmp_path):
+    """Проверяет повреждённые и отсутствующие архивы.
+
+    :param tmp_path: Изолированная временная папка теста.
+    :type tmp_path: pathlib.Path
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     path = tmp_path / "input.zip"
     for content in (b"", b"not a zip", b"PK\x03\x04" + b"\0" * 20):
         path.write_bytes(content)
-        result = analyzer.analyze_zip(path)
-        assert result["status"] == "error" and result["errors"]
-    assert analyzer.analyze_zip(tmp_path / "missing")["status"] == "error"
+        with pytest.raises(ValueError):
+            analyzer.analyze_zip(path)
+    with pytest.raises(ValueError):
+        analyzer.analyze_zip(tmp_path / "missing")
 
 
 def test_invalid_record_bounds(tmp_path):
+    """Проверяет недопустимые смещения и размеры записей.
+
+    :param tmp_path: Изолированная временная папка теста.
+    :type tmp_path: pathlib.Path
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("a.txt", b"hello")
@@ -138,4 +209,26 @@ def test_invalid_record_bounds(tmp_path):
         start = directory + field
         data[start:start + 4] = (len(data) * 2).to_bytes(4, "little")
         path.write_bytes(data)
-        assert analyzer.analyze_zip(path)["status"] == "error"
+        with pytest.raises(ValueError):
+            analyzer.analyze_zip(path)
+
+
+def test_local_header_bounds(tmp_path):
+    """Проверяет заголовок, длины полей и метод сжатия ZIP.
+
+    :param tmp_path: Изолированная временная папка теста.
+    :type tmp_path: pathlib.Path
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
+    path = tmp_path / "input.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("a.txt", b"hello")
+    original = path.read_bytes()
+    for offset, value in [(0, b"NOPE"), (26, b"\xff\xff"),
+                          (28, b"\xff\xff"), (8, b"\xff\xff")]:
+        data = bytearray(original)
+        data[offset:offset + len(value)] = value
+        path.write_bytes(data)
+        with pytest.raises(ValueError):
+            analyzer.analyze_zip(path)
