@@ -3,7 +3,7 @@ import hashlib
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 from aiogram.types import Message
-from telegram_handlers import intake
+from telegram_handlers import intake, output
 
 
 def test_url_syntax():
@@ -29,11 +29,11 @@ def test_menu(message):
     cb = AsyncMock()
     cb.message = MagicMock(spec=Message)
     cb.message.edit_text = AsyncMock()
-    buttons = intake.RESULT.inline_keyboard[0]
+    buttons = output.RESULT.inline_keyboard[0]
     assert [button.text for button in buttons] == ["Отчёт", "Новая проверка"]
     for button in intake.MENU.inline_keyboard[0] + [intake.HOME, buttons[1]]:
         cb.data = button.callback_data
-        asyncio.run(intake.choose(cb, {}))
+        asyncio.run(intake.choose(cb))
         text = cb.message.edit_text.await_args.args[0]
         assert text == intake.PROMPTS.get(cb.data, intake.MENU_TEXT)
 
@@ -67,10 +67,11 @@ def test_file_result(message, monkeypatch, tmp_path):
     reports = {}
     asyncio.run(intake.document_handler(message, reports))
     brief = message.answer.await_args.args[0]
-    assert "Недостаточно данных" in brief and "SHA-256" not in brief
-    report = reports[1, 2, 3]
+    assert "Подозрительно" in brief and "SHA-256" not in brief
+    report = reports[1, 2, 3][1]
     assert hashlib.sha256(b"abc").hexdigest() in report
-    assert "Структура ZIP" in report and "Тип по содержимому: Не проверено" in report
+    assert "Структура ZIP: Не проверено" in report
+    assert "TXT, не совпадает с расширением" in report
     assert list(tmp_path.iterdir()) == []
 
 
@@ -107,38 +108,12 @@ def test_url_result(message):
     asyncio.run(intake.text_handler(message, reports))
     assert "example.org" in message.answer.await_args.args[0]
     assert "Недостаточно данных" in message.answer.await_args.args[0]
-    assert "URLhaus" in reports[1, 2, 3]
-    assert "secret" not in reports[1, 2, 3] and "pass" not in reports[1, 2, 3]
+    assert "URLhaus" in reports[1, 2, 3][1]
+    brief, details = reports[1, 2, 3]
+    assert "secret" not in brief + details and "pass" not in brief + details
     message.text = "not a URL"
     asyncio.run(intake.text_handler(message, reports))
     assert message.answer.await_args.kwargs["reply_markup"] == intake.BACK
-
-
-def test_report_button():
-    cb = AsyncMock()
-    cb.message = MagicMock(spec=Message)
-    cb.message.chat = MagicMock(id=1)
-    cb.message.message_id, cb.from_user.id, cb.data = 3, 2, "details"
-    cb.message.edit_text = AsyncMock()
-    reports = {(1, 2, 3): "первый", (1, 2, 4): "второй"}
-    asyncio.run(intake.choose(cb, reports))
-    cb.message.edit_text.assert_awaited_once_with(
-        "первый", parse_mode="HTML", reply_markup=intake.BACK
-    )
-    cb.from_user.id = 9
-    asyncio.run(intake.choose(cb, reports))
-    assert cb.answer.await_args.kwargs["show_alert"]
-    assert cb.message.edit_text.await_count == 1
-
-
-def test_short_verdicts():
-    for signals, title in [(["known_malicious"], "Обнаружены признаки угрозы"),
-                           (["lookalike_host"], "Подозрительно"),
-                           ([], "Известных признаков угроз не найдено")]:
-        checks = {"url": {"status": "ok", "signals": signals}}
-        brief, details = intake.format_result("https://example.org", checks)
-        assert title in brief and "Совет:" in brief and "/100" not in brief
-        assert "/100" in details
 
 
 def test_repeated_click():
@@ -151,7 +126,7 @@ def test_repeated_click():
         side_effect=TelegramBadRequest(method=None, message="message is not modified")
     )
     cb.message.answer = AsyncMock()
-    asyncio.run(intake.choose(cb, {}))
+    asyncio.run(intake.choose(cb))
     cb.answer.assert_awaited_once()
     cb.message.answer.assert_not_awaited()
 

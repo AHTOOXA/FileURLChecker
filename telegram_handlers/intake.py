@@ -2,7 +2,6 @@ import asyncio
 import ipaddress
 import logging
 from contextlib import aclosing
-from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
@@ -18,11 +17,11 @@ from analyzers.file_metadata import (
     MAX_FILE_SIZE, SUPPORTED, inspect_metadata, sha256_file,
 )
 from risk import assess_risk
+from telegram_handlers.output import send_result
 
 logger = logging.getLogger(__name__)
 router = Router()
 MAX_URL_LENGTH = 2048
-REPORT_LIMIT = 256
 MENU_TEXT = "File & URL Checker\n\nПроверка файлов и ссылок на признаки угроз."
 MENU = InlineKeyboardMarkup(inline_keyboard=[[
     InlineKeyboardButton(text="Проверить файл", callback_data="file"),
@@ -30,42 +29,12 @@ MENU = InlineKeyboardMarkup(inline_keyboard=[[
 ]])
 HOME = InlineKeyboardButton(text="В меню", callback_data="menu")
 BACK = InlineKeyboardMarkup(inline_keyboard=[[HOME]])
-RESULT = InlineKeyboardMarkup(inline_keyboard=[[
-    InlineKeyboardButton(text="Отчёт", callback_data="details"),
-    InlineKeyboardButton(text="Новая проверка", callback_data="menu"),
-]])
 PROMPTS = {
     "file": "Отправьте файл для проверки.\n"
             f"До {MAX_FILE_SIZE // (1024 ** 2)} МиБ. "
             f"Форматы: {', '.join(SUPPORTED).upper()}.",
     "url": "Отправьте ссылку, начинающуюся с http:// или https://.",
 }
-LABELS = {
-    "metadata": "Имя и размер", "sha256": "SHA-256", "signature": "Magic Bytes",
-    "zip": "Структура ZIP", "url": "Признаки URL", "virustotal": "VirusTotal",
-    "urlhaus": "URLhaus",
-}
-
-MESSAGES = {
-    "Признаки угрозы": (
-        "Обнаружены признаки угрозы", "Проверка подтвердила опасный признак.",
-        "Не открывайте.",
-    ),
-    "Подозрительно": (
-        "Подозрительно", "При проверке обнаружены необычные признаки.",
-        "Лучше не открывать, если вы не уверены в источнике.",
-    ),
-    "Известных признаков не найдено": (
-        "Известных признаков угроз не найдено", "Доступные проверки не выявили угроз.",
-        "Открывайте только из надёжных источников. Безопасность не гарантируется.",
-    ),
-    "Недостаточно данных": (
-        "Недостаточно данных", "Проверка не позволяет сделать надёжный вывод.",
-        "Не открывайте, если не доверяете отправителю.",
-    ),
-}
-
-
 def valid_url(value: str) -> bool:
     if not value or len(value) > MAX_URL_LENGTH or "\\" in value:
         return False
@@ -158,81 +127,28 @@ def file_checks(path: Path, meta: dict) -> dict:
     return checks
 
 
-def format_result(name: str, checks: dict) -> tuple[str, str]:
-    risk = assess_risk(checks, list(checks))
-    title, reason, advice = MESSAGES[risk["verdict"]]
-    is_file = "metadata" in checks
-    label = "Файл" if is_file else "Ссылка"
-    short_name = name if is_file else urlsplit(name).hostname
-    brief = (f"{label}: <code>{escape(short_name)}</code>\n\n<b>{title}</b>\n"
-             f"{reason}\n\nСовет: {advice}")
-    display_name = name if len(name) <= 512 else name[:511] + "…"
-    lines = ["<b>Подробный отчёт</b>", f"{label}: <code>{escape(display_name)}</code>"]
-    if is_file:
-        meta = checks["metadata"]
-        digest = checks["sha256"].get("value")
-        file_type = "Не проверено"
-        if "signature" in risk["done"]:
-            detected = checks["signature"].get("detected_type")
-            if isinstance(detected, str) and detected.strip():
-                file_type = escape(detected[:100])
-        lines.extend([
-            f"Размер: {meta['size']} байт",
-            f"Расширение: {meta['extension'].upper()}",
-            f"Тип по содержимому: {file_type}",
-            "SHA-256: " + (f"<code>{digest}</code>" if digest else "Не проверено"),
-        ])
-    score = f"{risk['score']}/100" if risk["done"] else "Не проверено"
-    done = ", ".join(LABELS[key] for key in risk["done"]) or "Не проверено"
-    missing = ", ".join(LABELS[key] for key in risk["missing"]) or "нет"
-    no_findings = "не выявлены" if risk["done"] else "Не проверено"
-    findings = ", ".join(risk["findings"]) or no_findings
-    lines.extend([
-        f"Баллы риска: {score} (не вероятность заражения)", f"Выполнено: {done}",
-        f"Признаки: {findings}", f"Недоступно: {missing}", f"Совет: {advice}",
-    ])
-    return brief, "\n".join(lines)
-
-
-async def send_result(message: Message, name: str, checks: dict, reports: dict):
-    brief, details = format_result(name, checks)
-    sent = await message.answer(brief, parse_mode="HTML", reply_markup=RESULT)
-    if message.from_user:
-        key = (message.chat.id, message.from_user.id, sent.message_id)
-        reports[key] = details
-        if len(reports) > REPORT_LIMIT:
-            del reports[next(iter(reports))]
-
-
 @router.message(CommandStart())
 async def start_handler(message: Message):
     await message.answer(MENU_TEXT, reply_markup=MENU)
 
 
-@router.callback_query(F.data.in_({"file", "url", "menu", "details"}))
-async def choose(callback: CallbackQuery, reports: dict):
+@router.callback_query(F.data.in_({"file", "url", "menu"}))
+async def choose(callback: CallbackQuery):
     message = callback.message
     if not isinstance(message, Message):
         await callback.answer()
         return
     keyboard = BACK
-    if callback.data == "details":
-        key = (message.chat.id, callback.from_user.id, message.message_id)
-        text = reports.get(key)
-        if text is None:
-            await callback.answer("Начните свою проверку для отчёта.", show_alert=True)
-            return
-    elif callback.data == "menu":
+    if callback.data == "menu":
         text, keyboard = MENU_TEXT, MENU
     else:
         text = PROMPTS[callback.data]
     await callback.answer()
-    mode = "HTML" if callback.data == "details" else None
     try:
-        await message.edit_text(text, parse_mode=mode, reply_markup=keyboard)
+        await message.edit_text(text, reply_markup=keyboard)
     except TelegramBadRequest as exc:
         if "message is not modified" not in exc.message.lower():
-            await message.answer(text, parse_mode=mode, reply_markup=keyboard)
+            await message.answer(text, reply_markup=keyboard)
 
 
 @router.message(F.document)
@@ -259,7 +175,7 @@ async def document_handler(message: Message, reports: dict):
         logger.warning("Сбой временного файла")
         await message.answer("Не удалось обработать файл.", reply_markup=BACK)
         return
-    await send_result(message, doc.file_name, checks, reports)
+    await send_result(message, doc.file_name, checks, assess_risk(checks, list(checks)), reports)
     logger.info("Проверка документа завершена")
 
 
@@ -276,7 +192,7 @@ async def text_handler(message: Message, reports: dict):
     address = f"{parts.scheme}://{parts.netloc.rsplit('@', 1)[-1]}{parts.path}"
     record = await asyncio.to_thread(local_check, "url", url)
     checks = {"url": record, "virustotal": None, "urlhaus": None}
-    await send_result(message, address, checks, reports)
+    await send_result(message, address, checks, assess_risk(checks, list(checks)), reports)
     logger.info("Проверка ссылки завершена")
 
 

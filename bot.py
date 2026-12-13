@@ -7,6 +7,7 @@ from aiogram.client.default import DefaultBotProperties
 from dotenv import load_dotenv
 
 from telegram_handlers.intake import router
+from telegram_handlers.output import router as output_router
 
 
 async def main():
@@ -17,6 +18,7 @@ async def main():
 
     dispatcher = Dispatcher(disable_fsm=True)
     dispatcher.include_router(router)
+    dispatcher.include_router(output_router)
     defaults = DefaultBotProperties(link_preview_is_disabled=True)
     await dispatcher.start_polling(Bot(token, default=defaults), reports={})
 
