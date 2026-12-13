@@ -75,12 +75,12 @@ SHA-256 служит идентификатором содержимого и н
 | Антон, file_metadata.py | `valid_name`, `extension`, `size_error` проверяют вход. `inspect_metadata` собирает словарь. `sha256_file` читает блоками по 64 КиБ |
 | Антон, intake.py | `download_file` ограничивает загрузку. `local_check` обрабатывает вызов файлового анализатора. `file_checks` собирает записи. `start_handler`, `choose`, `document_handler`, `text_handler` обрабатывают действия. `handle_error` уведомляет о сбое |
 | Антон, risk.py | `assess_risk` возвращает баллы, внутренний уровень, пользовательский итог, признаки, полноту и объяснение |
-| Влад, file_signature.py | `is_pe` проверяет MZ, указатель и заголовки PE. `is_text` проверяет UTF-8 блоками. `detect_format` определяет формат. `analyze_signature` сравнивает его с расширением |
-| Влад, report.py | `readable_size` переводит байты в удобные единицы. `check_text` описывает запись анализатора. `format_result` получает имя, проверки и оценку, возвращает краткий текст и отчёт |
-| Влад, output.py | `send_result` отправляет итог и сохраняет два текста. `switch_report` редактирует сообщение по кнопкам «Отчёт» и «Назад к результату» |
-| Стёпа, zip_analysis.py | `unsafe_path` проверяет путь. `inspect_entry` ищет признаки одной записи. `analyze_zip` объединяет их и проверяет размеры и границы записей |
-| Ярик, url_analysis.py | `normalize_url` возвращает нормализованную строку или вызывает ValueError. `levenshtein` возвращает расстояние между строками. `analyze_url` возвращает признаки и сведения о домене |
-| Ярик, reputation.py | `public_url` отбирает адреса для отправки. `request_json` ограничивает запрос и ответ API. `check_virustotal`, `check_urlhaus` разбирают ответы. `check_reputation` возвращает обе записи |
+| Владислав, file_signature.py | `is_pe` проверяет MZ, указатель и заголовки PE. `is_text` проверяет UTF-8 блоками. `detect_format` определяет формат. `analyze_signature` сравнивает его с расширением |
+| Владислав, report.py | `readable_size` переводит байты в удобные единицы. `check_text` описывает запись анализатора. `format_result` получает имя, проверки и оценку, возвращает краткий текст и отчёт |
+| Владислав, output.py | `send_result` отправляет итог и сохраняет два текста. `switch_report` редактирует сообщение по кнопкам «Отчёт» и «Назад к результату» |
+| Степан, zip_analysis.py | `unsafe_path` проверяет путь. `inspect_entry` ищет признаки одной записи. `analyze_zip` объединяет их и проверяет размеры и границы записей |
+| Ярослав, url_analysis.py | `normalize_url` возвращает нормализованную строку или вызывает ValueError. `levenshtein` возвращает расстояние между строками. `analyze_url` возвращает признаки и сведения о домене |
+| Ярослав, reputation.py | `public_url` отбирает адреса для отправки. `request_json` ограничивает запрос и ответ API. `check_virustotal`, `check_urlhaus` разбирают ответы. `check_reputation` возвращает обе записи |
 
 ## Пороги и ограничения
 
