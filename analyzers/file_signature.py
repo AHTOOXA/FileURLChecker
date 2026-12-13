@@ -1,8 +1,6 @@
 import codecs
-import logging
 from pathlib import Path
 
-logger = logging.getLogger(__name__)
 BLOCK_SIZE = 64 * 1024
 SIGNATURES = {
     "PDF": (b"%PDF-",),
@@ -17,7 +15,15 @@ EXTENSIONS = {
 
 
 def is_pe(path: Path) -> bool:
-    """По пути path проверяет заголовки. Возвращает True для структуры PE."""
+    """По пути path проверяет заголовки. Возвращает True для структуры PE.
+
+    :param path: Путь к файлу.
+    :type path: pathlib.Path
+    :returns: True при согласованных заголовках PE; это не проверка
+        безопасности.
+    :rtype: bool
+    :raises OSError: Если файл недоступен для чтения.
+    """
     with path.open("rb") as stream:
         dos = stream.read(64)
         if len(dos) < 64 or dos[:2] != b"MZ":
@@ -50,7 +56,14 @@ def is_pe(path: Path) -> bool:
 
 
 def is_text(path: Path) -> bool:
-    """Читает path блоками. Возвращает True для непустого UTF-8 текста."""
+    """Читает path блоками. Возвращает True для непустого UTF-8 текста.
+
+    :param path: Путь к файлу.
+    :type path: pathlib.Path
+    :returns: True для непустого UTF-8 текста без управляющих символов.
+    :rtype: bool
+    :raises OSError: Если файл недоступен для чтения.
+    """
     decoder = codecs.getincrementaldecoder("utf-8-sig")()
     found = False
     try:
@@ -70,7 +83,14 @@ def is_text(path: Path) -> bool:
 
 
 def detect_format(path: Path) -> str | None:
-    """По содержимому path возвращает название формата или None."""
+    """По содержимому path возвращает название формата или None.
+
+    :param path: Путь к файлу.
+    :type path: pathlib.Path
+    :returns: PDF, PNG, JPEG, ZIP, PE, TXT или None для неизвестного формата.
+    :rtype: str | None
+    :raises OSError: Если файл недоступен для чтения.
+    """
     with path.open("rb") as stream:
         head = stream.read(16)
     if head.startswith(b"MZ"):
@@ -87,28 +107,31 @@ def detect_format(path: Path) -> str | None:
 
 
 def analyze_signature(path: Path, extension: str) -> dict:
-    """По path и extension возвращает формат, совпадение, признаки и статус."""
+    """По path и extension возвращает формат, совпадение, признаки и статус.
+
+    :param path: Путь к файлу.
+    :type path: pathlib.Path
+    :param extension: Ожидаемое расширение, регистр и начальная точка не важны.
+    :type extension: str
+    :returns: status — ok/unavailable; signals — коды; detected_type — формат;
+        matches_extension — bool или None; details — пояснения.
+    :rtype: dict
+    :raises ValueError: Если расширение не поддерживается.
+    :raises OSError: Если файл недоступен для чтения.
+    """
     result = {
         "status": "unavailable", "signals": [], "detected_type": None,
-        "matches_extension": None, "errors": [],
+        "matches_extension": None, "details": [],
     }
     extension = extension.lower().lstrip(".")
     allowed = []
     for extensions in EXTENSIONS.values():
         allowed.extend(extensions)
     if extension not in allowed:
-        result["status"] = "error"
-        result["errors"].append("Расширение не поддерживается.")
-        return result
-    try:
-        detected = detect_format(path)
-    except OSError:
-        logger.warning("Не удалось прочитать сигнатуру файла")
-        result["status"] = "error"
-        result["errors"].append("Не удалось прочитать файл.")
-        return result
+        raise ValueError("Расширение не поддерживается.")
+    detected = detect_format(path)
     if detected is None:
-        result["errors"].append("Формат по содержимому не определён.")
+        result["details"].append("Формат по содержимому не определён.")
         return result
     result["status"] = "ok"
     result["detected_type"] = detected

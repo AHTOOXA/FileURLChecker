@@ -32,7 +32,13 @@ LABELS = {
 
 
 def unsafe_path(name: str) -> bool:
-    """Проверяет путь name внутри ZIP. Возвращает True для опасного пути."""
+    """Проверяет путь name внутри ZIP. Возвращает True для опасного пути.
+
+    :param name: Имя записи в архиве.
+    :type name: str
+    :returns: True для абсолютного пути, выхода через .. или иных опасных имён.
+    :rtype: bool
+    """
     if not name or "\0" in name:
         return True
     name = name.replace("\\", "/")
@@ -45,7 +51,13 @@ def unsafe_path(name: str) -> bool:
 
 
 def inspect_entry(info: zipfile.ZipInfo) -> list[str]:
-    """По записи info возвращает список кодов подозрительных признаков."""
+    """По записи info возвращает список кодов подозрительных признаков.
+
+    :param info: Запись центрального каталога ZIP.
+    :type info: zipfile.ZipInfo
+    :returns: Коды признаков: пути, типы, шифрование, размеры и степень сжатия.
+    :rtype: list[str]
+    """
     issues = []
     name = info.orig_filename
     if unsafe_path(name):
@@ -76,17 +88,25 @@ def inspect_entry(info: zipfile.ZipInfo) -> list[str]:
 
 
 def analyze_zip(path: Path) -> dict:
-    """По path возвращает результаты проверки каталога ZIP без извлечения."""
+    """Анализирует центральный каталог ZIP без распаковки.
+
+    :param path: Путь к ZIP; содержимое не извлекается и не исполняется.
+    :type path: pathlib.Path
+    :returns: status="ok"; signals — коды; details — пояснения; file_count —
+        число
+        записей; total_size и compressed_size — байты; issues — счётчики
+        признаков из LABELS. Размеры взяты из каталога, CRC не проверяется.
+    :rtype: dict
+    :raises ValueError: Если архив повреждён, недоступен или превышает лимит.
+    """
     result = {
-        "status": "error", "signals": [], "errors": [], "details": [],
+        "status": "ok", "signals": [], "details": [],
         "file_count": 0, "total_size": 0, "compressed_size": 0, "issues": {},
     }
     logger.info("Начало проверки структуры ZIP")
     try:
         if path.stat().st_size > MAX_ARCHIVE_SIZE:
-            result["status"] = "unavailable"
-            result["errors"].append("Архив превышает лимит анализа.")
-            return result
+            raise ValueError("Архив превышает лимит анализа.")
         with zipfile.ZipFile(path) as archive:
             entries = archive.infolist()
             counts = {}
@@ -96,9 +116,18 @@ def analyze_zip(path: Path) -> dict:
             for info in entries:
                 if info.header_offset < 0:
                     raise zipfile.BadZipFile("Invalid offset")
-                if (info.header_offset + 30 + info.compress_size
-                        > archive.start_dir):
+                archive.fp.seek(info.header_offset)
+                header = archive.fp.read(30)
+                if len(header) != 30 or header[:4] != b"PK\x03\x04":
+                    raise zipfile.BadZipFile("Invalid local header")
+                name_size = int.from_bytes(header[26:28], "little")
+                extra_size = int.from_bytes(header[28:30], "little")
+                data_start = info.header_offset + 30 + name_size + extra_size
+                if data_start + info.compress_size > archive.start_dir:
                     raise zipfile.BadZipFile("Data crosses central directory")
+                method = int.from_bytes(header[8:10], "little")
+                if method != info.compress_type:
+                    raise zipfile.BadZipFile("Inconsistent compression method")
                 total_size += info.file_size
                 compressed_size += info.compress_size
                 issues = inspect_entry(info)
@@ -119,11 +148,9 @@ def analyze_zip(path: Path) -> dict:
             result["compressed_size"] = compressed_size
             result["issues"] = counts
     except (OSError, zipfile.BadZipFile, zipfile.LargeZipFile,
-            UnicodeError, ValueError):
-        logger.warning("Не удалось прочитать структуру ZIP")
-        result["errors"].append("Архив повреждён или недоступен.")
-        return result
-    result["status"] = "ok"
+            UnicodeError, ValueError) as exc:
+        raise ValueError(
+            "Архив повреждён, недоступен или превышает лимит.") from exc
     if result["issues"]:
         result["signals"].append("archive_suspicious")
     findings = []
