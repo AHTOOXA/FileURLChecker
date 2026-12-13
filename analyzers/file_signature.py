@@ -17,6 +17,7 @@ EXTENSIONS = {
 
 
 def is_pe(path: Path) -> bool:
+    """По пути path проверяет заголовки. Возвращает True для структуры PE."""
     with path.open("rb") as stream:
         dos = stream.read(64)
         if len(dos) < 64 or dos[:2] != b"MZ":
@@ -49,6 +50,7 @@ def is_pe(path: Path) -> bool:
 
 
 def is_text(path: Path) -> bool:
+    """Читает path блоками. Возвращает True для непустого UTF-8 текста."""
     decoder = codecs.getincrementaldecoder("utf-8-sig")()
     found = False
     try:
@@ -68,6 +70,7 @@ def is_text(path: Path) -> bool:
 
 
 def detect_format(path: Path) -> str | None:
+    """По содержимому path возвращает название формата или None."""
     with path.open("rb") as stream:
         head = stream.read(16)
     if head.startswith(b"MZ"):
@@ -84,6 +87,7 @@ def detect_format(path: Path) -> str | None:
 
 
 def analyze_signature(path: Path, extension: str) -> dict:
+    """По path и extension возвращает формат, совпадение, признаки и статус."""
     result = {
         "status": "unavailable", "signals": [], "detected_type": None,
         "matches_extension": None, "errors": [],

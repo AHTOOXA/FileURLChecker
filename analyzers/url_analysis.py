@@ -12,6 +12,7 @@ SIMILAR_CHARS = str.maketrans("аеорсухікмт", "aeopcyxikmt")
 
 
 def normalize_url(value: str) -> str:
+    """Нормализует value. Возвращает URL или вызывает ValueError при ошибке."""
     if not isinstance(value, str) or not value or len(value) > MAX_URL_LENGTH:
         raise ValueError("Некорректная длина ссылки.")
     for char in value:
@@ -52,6 +53,7 @@ def normalize_url(value: str) -> str:
 
 
 def levenshtein(first: str, second: str) -> int:
+    """Возвращает минимум вставок, удалений и замен между first и second."""
     previous = list(range(len(second) + 1))
     for row, first_char in enumerate(first, 1):
         current = [row]
@@ -63,6 +65,7 @@ def levenshtein(first: str, second: str) -> int:
 
 
 def analyze_url(value: str) -> dict:
+    """По строке value возвращает нормализованный URL, признаки и статус."""
     result = {"status": "error", "signals": [], "errors": [], "details": []}
     try:
         normalized = normalize_url(value)

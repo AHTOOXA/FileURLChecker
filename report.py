@@ -30,6 +30,7 @@ MESSAGES = {
 
 
 def readable_size(size: int | None) -> str:
+    """По размеру size в байтах возвращает удобную строку или «Не проверено»."""
     if type(size) is not int or size < 0:
         return "Не проверено"
     if size < 1024:
@@ -40,6 +41,7 @@ def readable_size(size: int | None) -> str:
 
 
 def check_text(source: str, record: dict | None) -> str:
+    """По имени source и записи record возвращает текст одной проверки."""
     if not isinstance(record, dict) or record.get("status") != "ok":
         return "Не проверено"
     if source == "signature":
@@ -63,6 +65,7 @@ def check_text(source: str, record: dict | None) -> str:
 
 
 def format_result(name: str, checks: dict, risk: dict) -> tuple[str, str]:
+    """По name, checks и risk возвращает краткий итог и подробный HTML-отчёт."""
     title, reason, advice = MESSAGES[risk["verdict"]]
     is_file = "metadata" in checks
     label = "Файл" if is_file else "Ссылка"
