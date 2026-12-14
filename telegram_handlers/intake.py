@@ -76,7 +76,7 @@ async def download_file(bot, doc, path: Path) -> None:
 
 
 def local_check(source: str, *args) -> dict:
-    """Вызывает source с args. Возвращает запись проверки или статус сбоя.
+    """Запускает локальный анализатор и обрабатывает его ошибки.
 
     :param source: signature или zip.
     :type source: str
@@ -104,7 +104,7 @@ def local_check(source: str, *args) -> dict:
 
 
 def file_checks(path: Path, meta: dict) -> dict:
-    """По пути path и метаданным meta возвращает словарь файловых проверок.
+    """Собирает результаты проверки файла.
 
     :param path: Путь к скачанному файлу.
     :type path: pathlib.Path
@@ -135,7 +135,7 @@ def file_checks(path: Path, meta: dict) -> dict:
 
 @router.message(CommandStart())
 async def start_handler(message: Message):
-    """Отвечает на message приветствием и меню. Возвращает None.
+    """Отправляет главное меню по /start.
 
     :param message: Сообщение с командой /start.
     :type message: aiogram.types.Message
@@ -149,7 +149,7 @@ async def start_handler(message: Message):
 
 @router.callback_query(F.data.in_({"file", "url", "menu"}))
 async def choose(callback: CallbackQuery):
-    """По кнопке callback открывает меню или приглашение. Возвращает None.
+    """Открывает меню или приглашение отправить файл либо ссылку.
 
     :param callback: Нажатие file, url или menu.
     :type callback: aiogram.types.CallbackQuery
@@ -179,7 +179,7 @@ async def choose(callback: CallbackQuery):
 @router.message(F.document)
 async def document_handler(message: Message, reports: dict,
                            temp_dir: str | None = None):
-    """Проверяет документ message, дополняет reports. Возвращает None.
+    """Проверяет документ и отправляет результат.
 
     :param message: Сообщение с документом.
     :type message: aiogram.types.Message
@@ -223,7 +223,7 @@ async def document_handler(message: Message, reports: dict,
 
 @router.message()
 async def text_handler(message: Message, reports: dict):
-    """Проверяет ссылку message, дополняет reports. Возвращает None.
+    """Проверяет ссылку и отправляет результат.
 
     :param message: Сообщение со ссылкой.
     :type message: aiogram.types.Message
@@ -256,7 +256,7 @@ async def text_handler(message: Message, reports: dict):
 
 @router.error()
 async def handle_error(event: ErrorEvent):
-    """Обрабатывает event и уведомляет пользователя. Возвращает True.
+    """Обрабатывает сбой и уведомляет пользователя.
 
     :param event: Ошибка обработчика с исходным обновлением Telegram.
     :type event: aiogram.types.ErrorEvent

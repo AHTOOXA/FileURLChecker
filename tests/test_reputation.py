@@ -269,3 +269,36 @@ def test_unknown_service():
     """
     with pytest.raises(ValueError):
         reputation.request_json("unknown", "/test", {})
+
+
+@pytest.mark.parametrize("failed_request", [False, True])
+def test_close_failure(monkeypatch, caplog, failed_request):
+    """Проверяет, что сбой закрытия не скрывает ответ или ошибку запроса.
+
+    :param monkeypatch: Подмена HTTPS-соединения без обращения к сети.
+    :type monkeypatch: pytest.MonkeyPatch
+    :param caplog: Перехват сообщений журнала.
+    :type caplog: pytest.LogCaptureFixture
+    :param failed_request: Вызывает сетевую ошибку перед закрытием.
+    :type failed_request: bool
+    :returns: None.
+    :rtype: None
+    """
+    connection = MagicMock()
+    connection.close.side_effect = OSError("private close error")
+    monkeypatch.setattr(reputation.http.client, "HTTPSConnection",
+                        MagicMock(return_value=connection))
+    response = connection.getresponse.return_value
+    response.status = 200
+    response.read.return_value = b'{"ok": true}'
+    if failed_request:
+        connection.request.side_effect = TimeoutError("private timeout")
+        with pytest.raises(ConnectionError) as error:
+            reputation.request_json("virustotal", "/test", {})
+        assert isinstance(error.value.__cause__, TimeoutError)
+    else:
+        assert reputation.request_json("virustotal", "/test", {}) == {
+            "ok": True}
+    connection.close.assert_called_once()
+    assert "Не удалось закрыть соединение с virustotal" in caplog.text
+    assert "private" not in caplog.text

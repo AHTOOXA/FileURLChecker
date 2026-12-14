@@ -72,7 +72,7 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="analyzers.file_metadata.valid_name">
 <span class="sig-prename descclassname"><span class="pre">analyzers.file_metadata.</span></span><span class="sig-name descname"><span class="pre">valid_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#analyzers.file_metadata.valid_name" title="Ссылка на это определение">¶</a></dt>
-<dd><p>Проверяет имя name. Возвращает True для допустимого имени.</p>
+<dd><p>Проверяет допустимость имени файла.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>name</strong> (<em>str</em><em> | </em><em>None</em>) – Исходное имя документа из Telegram.</p>
@@ -89,7 +89,7 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="analyzers.file_metadata.extension">
 <span class="sig-prename descclassname"><span class="pre">analyzers.file_metadata.</span></span><span class="sig-name descname"><span class="pre">extension</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#analyzers.file_metadata.extension" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По имени name возвращает последнее расширение или пустую строку.</p>
+<dd><p>Находит последнее расширение файла.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>name</strong> (<em>str</em>) – Имя файла.</p>
@@ -150,7 +150,7 @@
 <dl class="py function">
 <dt class="sig sig-object py" id="analyzers.file_metadata.sha256_file">
 <span class="sig-prename descclassname"><span class="pre">analyzers.file_metadata.</span></span><span class="sig-name descname"><span class="pre">sha256_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#analyzers.file_metadata.sha256_file" title="Ссылка на это определение">¶</a></dt>
-<dd><p>Читает path блоками и возвращает SHA-256, передавая ошибки чтения.</p>
+<dd><p>Вычисляет SHA-256, читая файл блоками.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>path</strong> (<em>pathlib.Path</em>) – Путь к локальному файлу.</p>
@@ -424,7 +424,7 @@ similar_domains — похожие известные домены; details — 
 <dl class="py function">
 <dt class="sig sig-object py" id="analyzers.reputation.public_url">
 <span class="sig-prename descclassname"><span class="pre">analyzers.reputation.</span></span><span class="sig-name descname"><span class="pre">public_url</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#analyzers.reputation.public_url" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По value возвращает URL для внешней проверки или None при отказе.</p>
+<dd><p>Проверяет допустимость отправки URL в API.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>value</strong> (<em>str</em>) – Адрес для проверки допустимости отправки в API.</p>
@@ -467,7 +467,7 @@ DNS не запрашивается; сайт не открывается.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="analyzers.reputation.check_urlhaus">
 <span class="sig-prename descclassname"><span class="pre">analyzers.reputation.</span></span><span class="sig-name descname"><span class="pre">check_urlhaus</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#analyzers.reputation.check_urlhaus" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По URL value возвращает статус и признаки из базы URLhaus.</p>
+<dd><p>Ищет URL в базе URLhaus.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>value</strong> (<em>str</em>) – URL для поиска в базе, без открытия самого сайта.</p>
@@ -485,7 +485,7 @@ DNS не запрашивается; сайт не открывается.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="analyzers.reputation.check_reputation">
 <span class="sig-prename descclassname"><span class="pre">analyzers.reputation.</span></span><span class="sig-name descname"><span class="pre">check_reputation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#analyzers.reputation.check_reputation" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По URL value возвращает словарь с записями VirusTotal и URLhaus.</p>
+<dd><p>Собирает результаты VirusTotal и URLhaus.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>value</strong> (<em>str</em>) – Проверяемый URL.</p>
@@ -505,7 +505,7 @@ DNS не запрашивается; сайт не открывается.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="risk.assess_risk">
 <span class="sig-prename descclassname"><span class="pre">risk.</span></span><span class="sig-name descname"><span class="pre">assess_risk</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">results</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expected</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#risk.assess_risk" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По results и списку expected возвращает риск, полноту и объяснение.</p>
+<dd><p>Оценивает риск и полноту выполненных проверок.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -531,7 +531,7 @@ coverage — доля выполненных 0..1; explanation — технич�
 <dl class="py function">
 <dt class="sig sig-object py" id="report.readable_size">
 <span class="sig-prename descclassname"><span class="pre">report.</span></span><span class="sig-name descname"><span class="pre">readable_size</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">size</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#report.readable_size" title="Ссылка на это определение">¶</a></dt>
-<dd><p>Переводит size в удобные единицы или возвращает «Не проверено».</p>
+<dd><p>Форматирует размер файла.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>size</strong> (<em>int</em><em> | </em><em>None</em>) – Размер файла в байтах.</p>
@@ -548,7 +548,7 @@ coverage — доля выполненных 0..1; explanation — технич�
 <dl class="py function">
 <dt class="sig sig-object py" id="report.check_text">
 <span class="sig-prename descclassname"><span class="pre">report.</span></span><span class="sig-name descname"><span class="pre">check_text</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">record</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#report.check_text" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По имени source и записи record возвращает текст одной проверки.</p>
+<dd><p>Форматирует результат одной проверки.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -569,7 +569,7 @@ detected_type и matches_extension.</p></li>
 <dl class="py function">
 <dt class="sig sig-object py" id="report.format_result">
 <span class="sig-prename descclassname"><span class="pre">report.</span></span><span class="sig-name descname"><span class="pre">format_result</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">risk</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#report.format_result" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По name, checks и risk возвращает краткий итог и HTML-отчёт.</p>
+<dd><p>Готовит краткий итог и подробный HTML-отчёт.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -623,7 +623,7 @@ findings.</p></li>
 <dl class="py function">
 <dt class="sig sig-object py" id="telegram_handlers.intake.local_check">
 <span class="sig-prename descclassname"><span class="pre">telegram_handlers.intake.</span></span><span class="sig-name descname"><span class="pre">local_check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#telegram_handlers.intake.local_check" title="Ссылка на это определение">¶</a></dt>
-<dd><p>Вызывает source с args. Возвращает запись проверки или статус сбоя.</p>
+<dd><p>Запускает локальный анализатор и обрабатывает его ошибки.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -645,7 +645,7 @@ signals=[].
 <dl class="py function">
 <dt class="sig sig-object py" id="telegram_handlers.intake.file_checks">
 <span class="sig-prename descclassname"><span class="pre">telegram_handlers.intake.</span></span><span class="sig-name descname"><span class="pre">file_checks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meta</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#telegram_handlers.intake.file_checks" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По пути path и метаданным meta возвращает словарь файловых проверок.</p>
+<dd><p>Собирает результаты проверки файла.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -667,7 +667,7 @@ signature и при ZIP zip — локальные результаты; file_re
 <dl class="py function">
 <dt class="sig sig-object py" id="telegram_handlers.intake.start_handler">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">telegram_handlers.intake.</span></span><span class="sig-name descname"><span class="pre">start_handler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#telegram_handlers.intake.start_handler" title="Ссылка на это определение">¶</a></dt>
-<dd><p>Отвечает на message приветствием и меню. Возвращает None.</p>
+<dd><p>Отправляет главное меню по /start.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>message</strong> (<em>aiogram.types.Message</em>) – Сообщение с командой /start.</p>
@@ -688,7 +688,7 @@ signature и при ZIP zip — локальные результаты; file_re
 <dl class="py function">
 <dt class="sig sig-object py" id="telegram_handlers.intake.choose">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">telegram_handlers.intake.</span></span><span class="sig-name descname"><span class="pre">choose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">callback</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#telegram_handlers.intake.choose" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По кнопке callback открывает меню или приглашение. Возвращает None.</p>
+<dd><p>Открывает меню или приглашение отправить файл либо ссылку.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>callback</strong> (<em>aiogram.types.CallbackQuery</em>) – Нажатие file, url или menu.</p>
@@ -710,7 +710,7 @@ signature и при ZIP zip — локальные результаты; file_re
 <dl class="py function">
 <dt class="sig sig-object py" id="telegram_handlers.intake.document_handler">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">telegram_handlers.intake.</span></span><span class="sig-name descname"><span class="pre">document_handler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reports</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">temp_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#telegram_handlers.intake.document_handler" title="Ссылка на это определение">¶</a></dt>
-<dd><p>Проверяет документ message, дополняет reports. Возвращает None.</p>
+<dd><p>Проверяет документ и отправляет результат.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -736,7 +736,7 @@ signature и при ZIP zip — локальные результаты; file_re
 <dl class="py function">
 <dt class="sig sig-object py" id="telegram_handlers.intake.text_handler">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">telegram_handlers.intake.</span></span><span class="sig-name descname"><span class="pre">text_handler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reports</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#telegram_handlers.intake.text_handler" title="Ссылка на это определение">¶</a></dt>
-<dd><p>Проверяет ссылку message, дополняет reports. Возвращает None.</p>
+<dd><p>Проверяет ссылку и отправляет результат.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -761,7 +761,7 @@ signature и при ZIP zip — локальные результаты; file_re
 <dl class="py function">
 <dt class="sig sig-object py" id="telegram_handlers.intake.handle_error">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">telegram_handlers.intake.</span></span><span class="sig-name descname"><span class="pre">handle_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#telegram_handlers.intake.handle_error" title="Ссылка на это определение">¶</a></dt>
-<dd><p>Обрабатывает event и уведомляет пользователя. Возвращает True.</p>
+<dd><p>Обрабатывает сбой и уведомляет пользователя.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>event</strong> (<em>aiogram.types.ErrorEvent</em>) – Ошибка обработчика с исходным обновлением Telegram.</p>
@@ -783,7 +783,7 @@ signature и при ZIP zip — локальные результаты; file_re
 <dl class="py function">
 <dt class="sig sig-object py" id="telegram_handlers.output.send_result">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">telegram_handlers.output.</span></span><span class="sig-name descname"><span class="pre">send_result</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">message</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checks</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">risk</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reports</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#telegram_handlers.output.send_result" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По name, checks и risk отвечает на message и дополняет reports.</p>
+<dd><p>Отправляет результат и сохраняет отчёт.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -811,7 +811,7 @@ signature и при ZIP zip — локальные результаты; file_re
 <dl class="py function">
 <dt class="sig sig-object py" id="telegram_handlers.output.switch_report">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">telegram_handlers.output.</span></span><span class="sig-name descname"><span class="pre">switch_report</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">callback</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reports</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#telegram_handlers.output.switch_report" title="Ссылка на это определение">¶</a></dt>
-<dd><p>По callback выбирает экран проверки из reports. Возвращает None.</p>
+<dd><p>Переключает краткий результат и отчёт.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Параметры<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

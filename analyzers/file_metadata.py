@@ -8,7 +8,7 @@ BLOCK_SIZE = 64 * 1024
 
 
 def valid_name(name: str | None) -> bool:
-    """Проверяет имя name. Возвращает True для допустимого имени.
+    """Проверяет допустимость имени файла.
 
     :param name: Исходное имя документа из Telegram.
     :type name: str | None
@@ -26,7 +26,7 @@ def valid_name(name: str | None) -> bool:
 
 
 def extension(name: str) -> str:
-    """По имени name возвращает последнее расширение или пустую строку.
+    """Находит последнее расширение файла.
 
     :param name: Имя файла.
     :type name: str
@@ -90,7 +90,7 @@ def inspect_metadata(name: str | None, size: int | None) -> dict:
 
 
 def sha256_file(path: Path) -> str:
-    """Читает path блоками и возвращает SHA-256, передавая ошибки чтения.
+    """Вычисляет SHA-256, читая файл блоками.
 
     :param path: Путь к локальному файлу.
     :type path: pathlib.Path
