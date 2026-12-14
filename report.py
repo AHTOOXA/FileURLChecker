@@ -31,7 +31,7 @@ MESSAGES = {
 
 
 def readable_size(size: int | None) -> str:
-    """Переводит size в удобные единицы или возвращает «Не проверено».
+    """Форматирует размер файла.
 
     :param size: Размер файла в байтах.
     :type size: int | None
@@ -48,7 +48,7 @@ def readable_size(size: int | None) -> str:
 
 
 def check_text(source: str, record: dict | None) -> str:
-    """По имени source и записи record возвращает текст одной проверки.
+    """Форматирует результат одной проверки.
 
     :param source: Имя проверки из LABELS.
     :type source: str
@@ -82,7 +82,7 @@ def check_text(source: str, record: dict | None) -> str:
 
 
 def format_result(name: str, checks: dict, risk: dict) -> tuple[str, str]:
-    """По name, checks и risk возвращает краткий итог и HTML-отчёт.
+    """Готовит краткий итог и подробный HTML-отчёт.
 
     :param name: Имя файла или нормализованный URL.
     :type name: str

@@ -1,3 +1,5 @@
+import pytest
+
 from risk import assess_risk
 
 
@@ -112,3 +114,24 @@ def test_reputation_warning():
     checks["urlhaus"] = ok("known_malicious")
     risk = assess_risk(checks, list(checks))
     assert risk["score"] == 70 and risk["verdict"] == "Признаки угрозы"
+
+
+@pytest.mark.parametrize("signals", [None, "executable", [12], ["unknown"]])
+def test_invalid_signals_keep_other_checks(signals, caplog):
+    """Проверяет сохранение результатов при неверных признаках.
+
+    :param signals: Некорректные признаки анализатора.
+    :type signals: object
+    :param caplog: Перехват сообщений журнала.
+    :type caplog: pytest.LogCaptureFixture
+    :returns: None.
+    :rtype: None
+    """
+    checks = {"signature": {"status": "ok", "signals": signals},
+              "urlhaus": ok("known_malicious")}
+    risk = assess_risk(checks, list(checks))
+    assert risk["done"] == ["urlhaus"]
+    assert risk["missing"] == ["signature"]
+    assert risk["score"] == 70
+    assert risk["verdict"] == "Признаки угрозы"
+    assert "Некорректные признаки у signature" in caplog.text

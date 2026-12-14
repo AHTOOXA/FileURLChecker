@@ -18,7 +18,7 @@ THREAT = 70
 
 
 def assess_risk(results: dict, expected: list[str] | tuple[str, ...]) -> dict:
-    """По results и списку expected возвращает риск, полноту и объяснение.
+    """Оценивает риск и полноту выполненных проверок.
 
     :param results: Имя проверки -> запись с полями status и signals.
     :type results: dict
@@ -40,10 +40,13 @@ def assess_risk(results: dict, expected: list[str] | tuple[str, ...]) -> dict:
         if not isinstance(result, dict) or result.get("status") != "ok":
             missing.append(source)
             continue
-        codes = result.get("signals")
-        if not isinstance(codes, list) or not all(
-            isinstance(code, str) and code in SIGNALS for code in codes
-        ):
+        try:
+            codes = result.get("signals")
+            if not isinstance(codes, list) or not all(
+                isinstance(code, str) and code in SIGNALS for code in codes
+            ):
+                raise ValueError("Некорректные признаки анализатора.")
+        except ValueError:
             logger.warning("Некорректные признаки у %s", source)
             missing.append(source)
             continue
