@@ -25,7 +25,7 @@ DETAILS = InlineKeyboardMarkup(inline_keyboard=[
 
 async def send_result(message: Message, name: str, checks: dict,
                       risk: dict, reports: dict):
-    """По name, checks и risk отвечает на message и дополняет reports.
+    """Отправляет результат и сохраняет отчёт.
 
     :param message: Сообщение пользователя для ответа.
     :type message: aiogram.types.Message
@@ -58,7 +58,7 @@ async def send_result(message: Message, name: str, checks: dict,
 
 @router.callback_query(F.data.in_({"details", "result"}))
 async def switch_report(callback: CallbackQuery, reports: dict):
-    """По callback выбирает экран проверки из reports. Возвращает None.
+    """Переключает краткий результат и отчёт.
 
     :param callback: Нажатие details или result.
     :type callback: aiogram.types.CallbackQuery

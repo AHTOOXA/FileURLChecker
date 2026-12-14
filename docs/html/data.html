@@ -40,15 +40,19 @@
 <p><code class="docutils literal notranslate"><span class="pre">checks</span></code> — словарь: имя проверки → запись результата.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code>: <code class="docutils literal notranslate"><span class="pre">ok</span></code> при выполненной проверке, <code class="docutils literal notranslate"><span class="pre">unavailable</span></code> при отсутствии
-данных или обработанной ошибке. Проверки риска также принимают старый
-статус <code class="docutils literal notranslate"><span class="pre">error</span></code> как недоступную проверку.</p></li>
+данных или обработанной ошибке. Статус <code class="docutils literal notranslate"><span class="pre">error</span></code> также считается
+недоступной проверкой.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">signals</span></code>: список кодов признаков, пустой при их отсутствии.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">details</span></code>: список текстовых пояснений, если проверка их формирует.</p></li>
 </ul>
 <p>Тексты исключений не хранятся в записях. Метаданные проверяются до скачивания.
-Неверный ввод вызывает ValueError; сбои чтения — OSError; ошибки транспорта API
-— ConnectionError. Обработчики перехватывают их и сохраняют остальные результаты.
-Неизвестный формат — нормальный результат unavailable, а не ошибка программы.</p>
+Неверный ввод вызывает ValueError, сбой чтения — OSError, сбой API —
+ConnectionError. Вызывающий код перехватывает исключения и сохраняет остальные
+результаты. Ошибка закрытия соединения записывается в журнал и не скрывает
+полученный ответ или исходную ошибку запроса. Некорректные <code class="docutils literal notranslate"><span class="pre">signals</span></code> вызывают
+ValueError внутри assess_risk; там же он обрабатывается, проверка становится
+недоступной. Неизвестный формат и отсутствие отчёта — отсутствие данных,
+а не исключения.</p>
 </section>
 <section id="id3">
 <h2>Поля отдельных проверок<a class="headerlink" href="#id3" title="Ссылка на этот заголовок">¶</a></h2>
@@ -71,9 +75,8 @@
 похожие известные домены; <code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">signals</span></code>, <code class="docutils literal notranslate"><span class="pre">details</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">virustotal</span></code>, <code class="docutils literal notranslate"><span class="pre">urlhaus</span></code>, <code class="docutils literal notranslate"><span class="pre">file_reputation</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">signals</span></code>, <code class="docutils literal notranslate"><span class="pre">details</span></code>. Последняя запись — VirusTotal по SHA-256.
-HTTP 404 означает отсутствие отчёта. HTTP 429 и сетевые ошибки обрабатываются
-через ConnectionError; локальный анализ продолжается. URLhaus no_results
-означает только отсутствие URL в базе, без гарантии безопасности.</p>
+HTTP 404 и URLhaus no_results означают отсутствие записи,
+а не подтверждение безопасности.</p>
 </dd>
 </dl>
 <p>Для ZIP <code class="docutils literal notranslate"><span class="pre">issues</span></code> содержит коды: unsafe_path, executable, nested_archive,
@@ -148,13 +151,7 @@ large_total, hidden_name, directory_data. Их описания задаёт LAB
 где оба текста содержат HTML для Telegram. Хранится до 256 записей в памяти;
 самая старая вытесняется. После перезапуска отчёты недоступны.
 В callback_data помещается только имя действия, содержимое файлов туда не попадает.</p>
-</section>
-<section id="id6">
-<h2>Конфигурация<a class="headerlink" href="#id6" title="Ссылка на этот заголовок">¶</a></h2>
-<p>BOT_TOKEN обязателен. VIRUSTOTAL_API_KEY и URLHAUS_AUTH_KEY нужны только
-для соответствующих внешних проверок. Файл .env читается как UTF-8;
-переменные окружения имеют приоритет. Параметры –env-file и –temp-dir
-задают пути. Лимиты файлов и сетевых ответов определены константами модулей.</p>
+<p>Настройки и команды запуска приведены в README.md.</p>
 </section>
 </section>
 
@@ -191,7 +188,6 @@ large_total, hidden_name, directory_data. Их описания задаёт LAB
 <li class="toctree-l2"><a class="reference internal" href="#id3">Поля отдельных проверок</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id4">Баллы риска</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id5">Хранилище отчётов</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">Конфигурация</a></li>
 </ul>
 </li>
 </ul>

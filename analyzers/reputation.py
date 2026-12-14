@@ -62,11 +62,14 @@ def request_json(service: str, path: str, headers: dict,
         raise ConnectionError("Не удалось получить ответ сервиса.") from exc
     finally:
         if connection is not None:
-            connection.close()
+            try:
+                connection.close()
+            except OSError:
+                logger.warning("Не удалось закрыть соединение с %s", service)
 
 
 def public_url(value: str) -> str | None:
-    """По value возвращает URL для внешней проверки или None при отказе.
+    """Проверяет допустимость отправки URL в API.
 
     :param value: Адрес для проверки допустимости отправки в API.
     :type value: str
@@ -166,7 +169,7 @@ def check_virustotal(value: str, kind: str = "url") -> dict:
 
 
 def check_urlhaus(value: str) -> dict:
-    """По URL value возвращает статус и признаки из базы URLhaus.
+    """Ищет URL в базе URLhaus.
 
     :param value: URL для поиска в базе, без открытия самого сайта.
     :type value: str
@@ -206,7 +209,7 @@ def check_urlhaus(value: str) -> dict:
 
 
 def check_reputation(value: str) -> dict:
-    """По URL value возвращает словарь с записями VirusTotal и URLhaus.
+    """Собирает результаты VirusTotal и URLhaus.
 
     :param value: Проверяемый URL.
     :type value: str
