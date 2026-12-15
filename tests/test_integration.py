@@ -9,22 +9,9 @@ from telegram_handlers.intake import MENU_TEXT
 
 
 def test_bot_navigation(monkeypatch, tmp_path):
-    """Проверяет сценарии Telegram через настоящий Dispatcher без сети.
-
-    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
-        теста.
-    :type monkeypatch: pytest.MonkeyPatch
-    :param tmp_path: Изолированная временная папка теста.
-    :type tmp_path: pathlib.Path
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+    """Проверяет сценарии Telegram через настоящий Dispatcher без сети."""
     async def conversation():
-        """Выполняет обмен тестовыми обновлениями через Dispatcher.
-
-        :returns: Завершает тестовый шаг без реальных сетевых обращений.
-        :rtype: None
-        """
+        """Выполняет обмен тестовыми обновлениями через Dispatcher."""
         screens = []
         number = 100
         session = AsyncMock()
@@ -34,18 +21,7 @@ def test_bot_navigation(monkeypatch, tmp_path):
         chat = {"id": 77, "type": "private"}
 
         async def request(bot, method, **kwargs):
-            """Подменяет запрос Telegram и сохраняет показанные экраны.
-
-            :param bot: Тестовый бот; настоящие запросы не выполняются.
-            :type bot: aiogram.Bot
-            :param method: Запрос Telegram, который нужно имитировать.
-            :type method: aiogram.methods.TelegramMethod
-            :param kwargs: Дополнительные параметры вызывающего интерфейса.
-            :type kwargs: dict
-            :returns: True для подтверждения callback; иначе новый тестовый
-                экран.
-            :rtype: aiogram.types.Message | bool
-            """
+            """Подменяет запрос Telegram и сохраняет показанные экраны."""
             nonlocal number
             if method.__api_method__ == "answerCallbackQuery":
                 return True
@@ -61,41 +37,13 @@ def test_bot_navigation(monkeypatch, tmp_path):
         session.side_effect = request
 
         async def download(bot, doc, path):
-            """Записывает безвредные тестовые данные вместо скачивания.
-
-            :param bot: Тестовый бот; настоящие запросы не выполняются.
-            :type bot: aiogram.Bot
-            :param doc: Тестовый документ; содержимое заменено данными теста.
-            :type doc: aiogram.types.Document
-            :param path: Путь, куда записать тестовые данные.
-            :type path: pathlib.Path
-            :returns: Завершает тестовый шаг без реальных сетевых обращений.
-            :rtype: None
-            """
+            """Записывает безвредные тестовые данные вместо скачивания."""
             path.write_bytes(b"hello")
 
         async def polling(bot, reports, temp_dir):
-            """Выполняет тестовую беседу вместо настоящего polling.
-
-            :param bot: Тестовый бот; настоящие запросы не выполняются.
-            :type bot: aiogram.Bot
-            :param reports: Хранилище тестовых отчётов по чату, пользователю и
-                сообщению.
-            :type reports: dict
-            :param temp_dir: Настроенная папка для загрузок в интеграционном
-                тесте.
-            :type temp_dir: str | None
-            :returns: Завершает тестовый шаг без реальных сетевых обращений.
-            :rtype: None
-            """
+            """Выполняет тестовую беседу вместо настоящего polling."""
             async def send(payload):
-                """Передаёт тестовое сообщение обработчикам.
-
-                :param payload: Поля тестового сообщения: text или document.
-                :type payload: dict
-                :returns: Последний показанный экран.
-                :rtype: aiogram.types.Message
-                """
+                """Передаёт тестовое сообщение обработчикам."""
                 update = Update.model_validate({
                     "update_id": number,
                     "message": {
@@ -107,15 +55,7 @@ def test_bot_navigation(monkeypatch, tmp_path):
                 return screens[-1]
 
             async def click(screen, label):
-                """Передаёт нажатие выбранной кнопки обработчикам.
-
-                :param screen: Последнее сообщение бота с inline-клавиатурой.
-                :type screen: aiogram.types.Message
-                :param label: Подпись кнопки, которую нужно нажать.
-                :type label: str
-                :returns: Экран после обработки кнопки.
-                :rtype: aiogram.types.Message
-                """
+                """Передаёт нажатие выбранной кнопки обработчикам."""
                 button = next(b for row in screen.reply_markup.inline_keyboard
                               for b in row if b.text == label)
                 update = Update.model_validate({
