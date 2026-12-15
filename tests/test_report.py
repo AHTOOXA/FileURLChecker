@@ -1,30 +1,14 @@
-import pytest
-
 from report import MESSAGES, check_text, format_result, readable_size
 
 
 def assessment(level, done=None, missing=None):
-    """Создаёт техническую оценку для тестирования форматирования.
-
-    :param level: Проверяемый вердикт из MESSAGES.
-    :type level: str
-    :param done: Имена выполненных проверок.
-    :type done: list[str] | None
-    :param missing: Имена недоступных проверок.
-    :type missing: list[str] | None
-    :returns: verdict, done, missing, score=40 и пустой findings.
-    :rtype: dict
-    """
+    """Создаёт техническую оценку для тестирования форматирования."""
     return {"verdict": level, "done": done or [], "missing": missing or [],
             "score": 40, "findings": []}
 
 
 def test_sizes():
-    """Проверяет единицы размера и неизвестные значения.
-
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+    """Проверяет единицы размера и неизвестные значения."""
     assert readable_size(512) == "512 байт"
     assert readable_size(1024) == "1.0 КиБ"
     assert readable_size(1024 * 1024) == "1.0 МиБ"
@@ -32,29 +16,19 @@ def test_sizes():
         assert readable_size(size) == "Не проверено"
 
 
-@pytest.mark.parametrize("level", list(MESSAGES))
-def test_verdicts(level):
-    """Проверяет краткий итог и отчёт для каждого из четырёх статусов.
-
-    :param level: Проверяемый вердикт из MESSAGES.
-    :type level: str
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
-    checks = {"url": {"status": "ok", "signals": []}}
-    brief, details = format_result(
-        "https://example.org", checks, assessment(level, ["url"]))
-    assert MESSAGES[level][0] in brief and "Совет:" in brief
-    assert "Оценка риска" not in brief and "/100" not in brief
-    assert "40/100" in details and "Рекомендации:" in details
+def test_verdicts():
+    """Проверяет краткий итог и отчёт для каждого из четырёх статусов."""
+    for level in MESSAGES:
+        checks = {"url": {"status": "ok", "signals": []}}
+        brief, details = format_result(
+            "https://example.org", checks, assessment(level, ["url"]))
+        assert MESSAGES[level][0] in brief and "Совет:" in brief
+        assert "Оценка риска" not in brief and "/100" not in brief
+        assert "40/100" in details and "Рекомендации:" in details
 
 
 def test_file_details():
-    """Проверяет экранирование имени и технические поля отчёта.
-
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+    """Проверяет поля файла и отсутствие вымышленных данных."""
     checks = {
         "metadata": {
             "size": 2048, "extension": "pdf", "status": "ok", "signals": [],
@@ -76,13 +50,6 @@ def test_file_details():
     assert "PDF, совпадает с расширением" in details
     assert "Структура ZIP: Не проверено" in details
 
-
-def test_unknown_values():
-    """Проверяет отсутствие вымышленных значений в отчёте.
-
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
     checks = {"metadata": {}, "sha256": {"status": "error", "value": "<bad>"},
               "signature": None}
     brief, details = format_result(
@@ -97,11 +64,7 @@ def test_unknown_values():
 
 
 def test_url_details():
-    """Проверяет скрытие секретов URL и ограничение длины деталей.
-
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+    """Проверяет скрытие секретов URL и ограничение длины деталей."""
     checks = {"url": {
         "status": "ok", "details": ["Домен: пример.рф", "<b>проверка</b>"],
     },

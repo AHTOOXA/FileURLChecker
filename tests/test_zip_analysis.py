@@ -8,11 +8,7 @@ from analyzers import zip_analysis as analyzer
 
 
 def test_paths():
-    """Проверяет обычные пути и опасные пути внутри ZIP.
-
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+    """Проверяет обычные пути и опасные пути внутри ZIP."""
     for name in ("notes.txt", "folder/file.txt", "folder/", "a..b.txt"):
         assert not analyzer.unsafe_path(name), name
     for name in ("", "../secret", "a/../secret", "/root", "C:\\file",
@@ -20,12 +16,8 @@ def test_paths():
         assert analyzer.unsafe_path(name), name
 
 
-def test_entry_types():
-    """Проверяет обычные записи, сценарии, ссылки и шифрование.
-
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+def test_entries():
+    """Проверяет типы записей, размеры и степень сжатия."""
     for name, issue in [("run.EXE", "executable"), ("a.ps1", "executable"),
                         ("nested.zip", "nested_archive"),
                         ("../a.txt", "unsafe_path")]:
@@ -41,13 +33,6 @@ def test_entry_types():
     info.flag_bits = 1
     assert set(analyzer.inspect_entry(info)) == {"symlink", "encrypted"}
 
-
-def test_size_thresholds():
-    """Проверяет границы размера записи и степени сжатия.
-
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
     info = zipfile.ZipInfo("data.txt")
     info.file_size, info.compress_size = (
         analyzer.MAX_FILE_SIZE, analyzer.MAX_FILE_SIZE
@@ -64,18 +49,11 @@ def test_size_thresholds():
 
 
 def test_normal_zip(tmp_path):
-    """Проверяет обычный ZIP без чтения содержимого и извлечения.
-
-    :param tmp_path: Изолированная временная папка теста.
-    :type tmp_path: pathlib.Path
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+    """Проверяет обычный и пустой ZIP без распаковки."""
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("folder/", b"")
         archive.writestr("folder/notes.txt", b"hello")
-    # Любое чтение содержимого или извлечение из ZIP привело бы к ошибке теста.
     with (
         patch.object(
             zipfile.ZipFile, "open", side_effect=AssertionError("read")
@@ -91,15 +69,6 @@ def test_normal_zip(tmp_path):
     assert result["issues"] == {}
     assert len(list(tmp_path.iterdir())) == 1
 
-
-def test_empty_zip(tmp_path):
-    """Проверяет допустимый пустой каталог ZIP.
-
-    :param tmp_path: Изолированная временная папка теста.
-    :type tmp_path: pathlib.Path
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
     path = tmp_path / "empty.zip"
     with zipfile.ZipFile(path, "w"):
         pass
@@ -109,13 +78,7 @@ def test_empty_zip(tmp_path):
 
 
 def test_suspicious_zip(tmp_path):
-    """Проверяет пути, вложенные архивы, сценарии и повторы.
-
-    :param tmp_path: Изолированная временная папка теста.
-    :type tmp_path: pathlib.Path
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+    """Проверяет опасные записи и сильное сжатие."""
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("../run.exe", b"test")
@@ -128,15 +91,6 @@ def test_suspicious_zip(tmp_path):
     for issue in ("unsafe_path", "executable", "nested_archive", "duplicate"):
         assert result["issues"][issue] == 1
 
-
-def test_high_compression(tmp_path):
-    """Проверяет признак большой степени сжатия.
-
-    :param tmp_path: Изолированная временная папка теста.
-    :type tmp_path: pathlib.Path
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(
         path, "w", compression=zipfile.ZIP_DEFLATED
@@ -148,16 +102,7 @@ def test_high_compression(tmp_path):
 
 
 def test_archive_limits(tmp_path, monkeypatch):
-    """Проверяет границы количества, размера и лимит архива.
-
-    :param tmp_path: Изолированная временная папка теста.
-    :type tmp_path: pathlib.Path
-    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
-        теста.
-    :type monkeypatch: pytest.MonkeyPatch
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+    """Проверяет границы количества, размера и лимит архива."""
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("a.txt", b"a")
@@ -174,14 +119,8 @@ def test_archive_limits(tmp_path, monkeypatch):
         analyzer.analyze_zip(path)
 
 
-def test_corrupt_zip(tmp_path):
-    """Проверяет повреждённые и отсутствующие архивы.
-
-    :param tmp_path: Изолированная временная папка теста.
-    :type tmp_path: pathlib.Path
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
+def test_damaged_zip(tmp_path):
+    """Отклоняет повреждённые ZIP и неверные заголовки."""
     path = tmp_path / "input.zip"
     for content in (b"", b"not a zip", b"PK\x03\x04" + b"\0" * 20):
         path.write_bytes(content)
@@ -190,15 +129,6 @@ def test_corrupt_zip(tmp_path):
     with pytest.raises(ValueError):
         analyzer.analyze_zip(tmp_path / "missing")
 
-
-def test_invalid_record_bounds(tmp_path):
-    """Проверяет недопустимые смещения и размеры записей.
-
-    :param tmp_path: Изолированная временная папка теста.
-    :type tmp_path: pathlib.Path
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("a.txt", b"hello")
@@ -212,15 +142,6 @@ def test_invalid_record_bounds(tmp_path):
         with pytest.raises(ValueError):
             analyzer.analyze_zip(path)
 
-
-def test_local_header_bounds(tmp_path):
-    """Проверяет заголовок, длины полей и метод сжатия ZIP.
-
-    :param tmp_path: Изолированная временная папка теста.
-    :type tmp_path: pathlib.Path
-    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
-    :rtype: None
-    """
     path = tmp_path / "input.zip"
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("a.txt", b"hello")
