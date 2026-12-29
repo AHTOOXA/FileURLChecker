@@ -22,7 +22,7 @@
 1. Клонируйте репозиторий и перейдите в него.
 
 ```bash
-git clone https://github.com/Reecon1/FileURLChecker.git
+git clone https://github.com/AHTOOXA/FileURLChecker.git
 cd FileURLChecker
 ```
 
