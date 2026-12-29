@@ -223,8 +223,3 @@ __marimo__/
 .streamlit/secrets.toml
 
 .idea/
-.venv/
-.env
-/docs/file-risk.md
-/Памятка для защиты.md
-/Проверка требований.md

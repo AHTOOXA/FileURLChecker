@@ -13,6 +13,8 @@ EXTENSIONS = {
     "ZIP": ("zip",), "PE": ("exe",), "TXT": ("txt",),
 }
 
+# начало заимствованного кода
+
 
 def is_pe(path: Path) -> bool:
     """По пути path проверяет заголовки. Возвращает True для структуры PE.
@@ -80,6 +82,8 @@ def is_text(path: Path) -> bool:
     except UnicodeError:
         return False
     return found
+
+# конец заимствованного кода
 
 
 def detect_format(path: Path) -> str | None:

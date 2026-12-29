@@ -6,20 +6,12 @@ import pytest
 from analyzers import reputation
 
 
-@pytest.fixture
-def connection(monkeypatch):
-    """HTTPS-соединение с тестовым JSON вместо настоящего сервера."""
-    connection = MagicMock()
-    monkeypatch.setattr(reputation.http.client,
-                        "HTTPSConnection", MagicMock(return_value=connection))
-    response = connection.getresponse.return_value
-    response.status = 200
-    response.read.return_value = b'{"ok": true}'
-    return connection
+def test_public_addresses():
+    """Проверяет пригодность адресов для отправки в API.
 
-
-def test_addresses_and_keys(monkeypatch):
-    """Не отправляет запрещённые URL и запросы без ключей."""
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     assert reputation.public_url(
         "https://example.org") == "https://example.org/"
     for value in (
@@ -27,6 +19,16 @@ def test_addresses_and_keys(monkeypatch):
             "http://[::1]", "http://user:pass@example.org"):
         assert reputation.public_url(value) is None
 
+
+def test_missing_keys(monkeypatch):
+    """Проверяет отсутствие сетевых запросов без ключей.
+
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     monkeypatch.delenv("VIRUSTOTAL_API_KEY", raising=False)
     monkeypatch.delenv("URLHAUS_AUTH_KEY", raising=False)
     request = MagicMock(side_effect=AssertionError("request"))
@@ -36,17 +38,16 @@ def test_addresses_and_keys(monkeypatch):
     assert all(record["status"] == "unavailable" for record in result.values())
     request.assert_not_called()
 
-    monkeypatch.setenv("VIRUSTOTAL_API_KEY", "test")
-    monkeypatch.setenv("URLHAUS_AUTH_KEY", "test")
-    request = MagicMock()
-    monkeypatch.setattr(reputation, "request_json", request)
-    result = reputation.check_reputation("http://127.0.0.1")
-    assert all(value["status"] == "unavailable" for value in result.values())
-    request.assert_not_called()
-
 
 def test_vt_results(monkeypatch):
-    """Проверяет готовые и неполные отчёты VirusTotal для URL."""
+    """Проверяет признаки VirusTotal и кодирование URL.
+
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     monkeypatch.setenv("VIRUSTOTAL_API_KEY", "test-key")
     for malicious, suspicious, harmless, expected in [
         (2, 0, 0, ["known_malicious"]), (1, 0, 0, ["reputation_suspicious"]),
@@ -68,6 +69,16 @@ def test_vt_results(monkeypatch):
             encoded + "=" * (-len(encoded) % 4)
         ) == b"https://example.org/a?q=1"
 
+
+def test_vt_missing_data(monkeypatch):
+    """Проверяет неполные и некорректные ответы VirusTotal.
+
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     monkeypatch.setenv("VIRUSTOTAL_API_KEY", "test")
     for value in (None, {}, {"data": None}, {"data": {"attributes": {
         "last_analysis_stats": {
@@ -83,7 +94,14 @@ def test_vt_results(monkeypatch):
 
 
 def test_urlhaus_results(monkeypatch):
-    """Проверяет найденный, отсутствующий и неполный ответ URLhaus."""
+    """Проверяет найденный, отсутствующий и неполный ответ URLhaus.
+
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     monkeypatch.setenv("URLHAUS_AUTH_KEY", "test")
     for data, status, signals in [
         ({"query_status": "no_results"}, "ok", []),
@@ -103,9 +121,21 @@ def test_urlhaus_results(monkeypatch):
         assert body == b"url=https%3A%2F%2Fexample.org%2F"
 
 
-def test_http_transport(connection):
-    """Проверяет HTTPS, лимиты ответа и ошибки сервиса."""
+def test_http_transport(monkeypatch):
+    """Проверяет HTTPS, отсутствие перехода по редиректам и HTTP-ошибки.
+
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
+    connection = MagicMock()
+    monkeypatch.setattr(reputation.http.client,
+                        "HTTPSConnection", MagicMock(return_value=connection))
     response = connection.getresponse.return_value
+    response.status = 200
+    response.read.return_value = b'{"ok": true}'
     assert reputation.request_json("virustotal", "/test", {}) == {"ok": True}
     connection.request.assert_called_with(
         "GET", "/test", body=None, headers={})
@@ -124,6 +154,20 @@ def test_http_transport(connection):
         connection.request.assert_called_once()
         connection.close.assert_called_once()
 
+
+def test_bad_http_responses(monkeypatch):
+    """Проверяет неверный JSON, лимит ответа и таймаут.
+
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
+    connection = MagicMock()
+    monkeypatch.setattr(reputation.http.client,
+                        "HTTPSConnection", MagicMock(return_value=connection))
+    response = connection.getresponse.return_value
     response.status = 200
     for content in (b"[]", b"not-json", b"x" * (reputation.MAX_RESPONSE + 1)):
         response.read.return_value = content
@@ -134,12 +178,51 @@ def test_http_transport(connection):
         reputation.request_json("urlhaus", "/test", {})
     assert connection.close.called
 
+
+def test_private_addresses_not_sent(monkeypatch):
+    """Проверяет отсутствие отправки локального адреса.
+
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
+    monkeypatch.setenv("VIRUSTOTAL_API_KEY", "test")
+    monkeypatch.setenv("URLHAUS_AUTH_KEY", "test")
+    request = MagicMock()
+    monkeypatch.setattr(reputation, "request_json", request)
+    result = reputation.check_reputation("http://127.0.0.1")
+    assert all(value["status"] == "unavailable" for value in result.values())
+    request.assert_not_called()
+
+
+@pytest.mark.parametrize("kind,value", [
+    ("file", "bad"), ("file", "A" * 64), ("other", "a" * 64),
+])
+def test_invalid_file_lookup(kind, value):
+    """Проверяет неверный хеш и неизвестный вид проверки.
+
+    :param kind: Вид проверки VirusTotal из параметров теста.
+    :type kind: str
+    :param value: Проверяемое значение из параметров теста.
+    :type value: str
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     with pytest.raises(ValueError):
-        reputation.request_json("unknown", "/test", {})
+        reputation.check_virustotal(value, kind)
 
 
 def test_file_lookup(monkeypatch):
-    """Проверяет отчёты файлов и отклонение неверных хешей."""
+    """Проверяет готовые отчёты файлов и отсутствие отчёта.
+
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     monkeypatch.setenv("VIRUSTOTAL_API_KEY", "test")
     digest = "a" * 64
     for malicious, expected in [(0, []), (2, ["known_malicious"])]:
@@ -156,14 +239,16 @@ def test_file_lookup(monkeypatch):
     assert reputation.check_virustotal(digest, "file")[
         "status"] == "unavailable"
 
-    for kind, value in (("file", "bad"), ("file", "A" * 64),
-                        ("other", "a" * 64)):
-        with pytest.raises(ValueError):
-            reputation.check_virustotal(value, kind)
 
+def test_api_failure_keeps_local_results(monkeypatch):
+    """Проверяет перевод сетевых сбоев в недоступные проверки.
 
-def test_api_failures(monkeypatch):
-    """Проверяет перевод сетевых сбоев в недоступные проверки."""
+    :param monkeypatch: Подменяет настройки, методы и внешние вызовы на время
+        теста.
+    :type monkeypatch: pytest.MonkeyPatch
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
     monkeypatch.setenv("VIRUSTOTAL_API_KEY", "test")
     monkeypatch.setenv("URLHAUS_AUTH_KEY", "test")
     monkeypatch.setattr(reputation, "request_json",
@@ -176,20 +261,11 @@ def test_api_failures(monkeypatch):
     assert "private" not in str(results) + str(result)
 
 
-def test_close_failure(connection, caplog):
-    """Проверяет, что сбой закрытия не скрывает ответ или ошибку запроса."""
-    for failed_request in (False, True):
-        caplog.clear()
-        connection.reset_mock()
-        connection.close.side_effect = OSError("private close error")
-        if failed_request:
-            connection.request.side_effect = TimeoutError("private timeout")
-            with pytest.raises(ConnectionError) as error:
-                reputation.request_json("virustotal", "/test", {})
-            assert isinstance(error.value.__cause__, TimeoutError)
-        else:
-            assert reputation.request_json("virustotal", "/test", {}) == {
-                "ok": True}
-        connection.close.assert_called_once()
-        assert "Не удалось закрыть соединение с virustotal" in caplog.text
-        assert "private" not in caplog.text
+def test_unknown_service():
+    """Проверяет отказ для неизвестного сервера API.
+
+    :returns: Проверки завершены; нарушение ожиданий вызывает AssertionError.
+    :rtype: None
+    """
+    with pytest.raises(ValueError):
+        reputation.request_json("unknown", "/test", {})

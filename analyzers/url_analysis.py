@@ -4,6 +4,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 logger = logging.getLogger(__name__)
 MAX_URL_LENGTH = 2048
+MAX_DOMAIN_LENGTH = 253
+MAX_LABEL_LENGTH = 63
 KNOWN_DOMAINS = (
     "google.com", "yandex.ru", "gosuslugi.ru", "sberbank.ru",
     "hse.ru", "github.com", "telegram.org", "paypal.com",
@@ -43,12 +45,13 @@ def normalize_url(value: str) -> str:
     else:
         host = host.removesuffix(".").encode("idna").decode("ascii").lower()
         host.encode("ascii").decode("idna")
-        if len(host) > 253:
+        if len(host) > MAX_DOMAIN_LENGTH:
             raise ValueError("Слишком длинный домен.")
         if all(char in "0123456789." for char in host):
             ipaddress.IPv4Address(host)
         for label in host.split("."):
-            if not 1 <= len(label) <= 63 or label.strip("-") != label:
+            if (not 1 <= len(label) <= MAX_LABEL_LENGTH
+                    or label.strip("-") != label):
                 raise ValueError("Некорректный домен.")
             if not label.replace("-", "").isalnum():
                 raise ValueError("Некорректный домен.")
@@ -60,6 +63,7 @@ def normalize_url(value: str) -> str:
     return urlunsplit((parts.scheme, host, parts.path or "/", parts.query, ""))
 
 
+#  начало заимствованного кода (номер 1)
 def levenshtein(first: str, second: str) -> int:
     """Возвращает минимум вставок, удалений и замен между first и second.
 
@@ -79,6 +83,7 @@ def levenshtein(first: str, second: str) -> int:
                 min(current[-1] + 1, previous[column] + 1, replacement))
         previous = current
     return previous[-1]
+#  конец заимствованного кода (номер 1)
 
 
 def analyze_url(value: str) -> dict:

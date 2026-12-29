@@ -22,7 +22,7 @@
 1. Клонируйте репозиторий и перейдите в него.
 
 ```bash
-git clone https://github.com/AHTOOXA/FileURLChecker.git
+git clone https://github.com/Reecon1/FileURLChecker.git
 cd FileURLChecker
 ```
 
@@ -135,7 +135,7 @@ python -m pytest
 API-ключи в тестах не используются. Успешный запуск завершается строкой
 `passed` без `failed` и `ERROR`.
 
-При проверке полной версии 17 декабря 2026 года получено **46 passed**.
+При проверке полной версии 18 декабря 2026 года получено **66 passed**.
 
 ## Документация
 
